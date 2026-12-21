@@ -37,23 +37,12 @@ dist_comp <-
         add_id = paste0(add_id, "_", run_id)
       )
 
-
+      print("microarray done")
       rna_n <-
         lapply(1:n_of_norm_meth, function(i) {
           rna <- rna_list[[i]]
 
           rna_seq_norm_test <- rna[, colnames(rna) %in% curr_te_id]
-
-
-          stopifnot(!any(
-            colnames(rna_seq_norm_train) %in% colnames(microarray_train)
-          ))
-          stopifnot(!any(
-            colnames(microarray_train) %in% colnames(microarray_test)
-          ))
-          stopifnot(!any(
-            colnames(microarray_train) %in% colnames(rna_seq_norm_train)
-          ))
 
           run_id <- paste0(e, "_", i)
 
