@@ -27,9 +27,6 @@ dist_comp <-
 
       run_id <- e
 
-      print(dim(microarray_test))
-      print(dim(microarray_train))
-      print("here1")
       micro_norm <- norm_test(
         rna_norm = microarray_test,
         rna_raw = microarray_test,
@@ -44,8 +41,6 @@ dist_comp <-
       rna_n <-
         lapply(1:n_of_norm_meth, function(i) {
           rna <- rna_list[[i]]
-
-          print(paste0("here1", i))
 
           rna_seq_norm_test <- rna[, colnames(rna) %in% curr_te_id]
 
