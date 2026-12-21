@@ -1,5 +1,5 @@
 
-
+#' @export
 train_grid_rec <-
   function(n_grids, train_ids) {
     stopifnot(is.character(train_ids) | !is.data.frame(train_ids))
@@ -13,7 +13,7 @@ train_grid_rec <-
     })
   }
 
-
+#' @export
 test_grid_rec <-
   function(n_grids, test_ids) {
     lapply(seq(0, 100, length.out = n_grids), function(i) {
