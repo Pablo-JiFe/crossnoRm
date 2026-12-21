@@ -19,7 +19,7 @@ dist_comp <-
       curr_te_id <- test_grid[[e]]
 
       if(length(curr_te_id) == 0){
-        next
+        return(NULL)
       }
 
       microarray_train <- microarray_ref[, !colnames(microarray_ref) %in% c(curr_tr_id, curr_te_id)]
