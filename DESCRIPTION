@@ -1,0 +1,36 @@
+Package: crossnoRm
+Title: Cross-Normalization Between Microarray and RNA-Seq
+Version: 0.0.0.9000
+Authors@R: 
+    person("Pablo", "Jimenez", , "pajimenezferia@gmail.com", role = c("aut", "cre"))
+Description: Normalizes RNA-seq and microarray data.
+License: MIT + file LICENSE
+Config/roxygen2/version: 8.1.1
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Imports:
+    arrow,
+    censored,
+    data.table,
+    dplyr,
+    huge,
+    parsnip,
+    preprocessCore,
+    recipes,
+    stringr,
+    TDM,
+    tibble,
+    tidyr,
+    tune,
+    survival,
+    workflows,
+    rsample,
+    dials,
+    yardstick,
+    generics,
+    stats,
+    sigPCA
+Remotes:
+    greenelab/TDM
+Suggests:
+    glmnet
