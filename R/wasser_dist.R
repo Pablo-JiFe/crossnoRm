@@ -70,14 +70,6 @@ dist_comp <-
         })
 
       sapply(1:5, function(a) {
-        if (substr(
-          start = stringr::str_length(names(rna_n[a])) - 2,
-          stop = stringr::str_length(names(rna_n[a])),
-          names(rna_n[a])
-        ) == "tdm") {
-          next
-
-        }
 
         stopifnot(names(rna_n[a]) == names(micro_norm[a]))
 
