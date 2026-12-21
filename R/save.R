@@ -2,7 +2,7 @@
 
 save_function <-
   function(qn_norm,
-           tdm,
+           tdm_norm,
            npn_norm,
            z_norm,
            no_norm,

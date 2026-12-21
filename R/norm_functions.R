@@ -193,7 +193,7 @@ norm_test <-
 
     res_list_test <- save_function(
       qn_norm = qn_norm,
-      tdm = tdm,
+      tdm_norm = tdm,
       npn_norm = npn_norm,
       z_norm = z_norm,
       no_norm = no_norm,
