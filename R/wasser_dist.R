@@ -46,6 +46,8 @@ dist_comp <-
 
           run_id <- paste0(e, "_", i)
 
+          message(paste0("GRID ", e, " Meth ", i ))
+
 
           rna_norm <- norm_test(
             rna_norm = rna_seq_norm_test,
@@ -67,6 +69,10 @@ dist_comp <-
         rna <- rna_n[[a]]
         micro <- micro_norm[[a]]
 
+        print(dim(rna))
+        print(rownames(rna))
+        print(dim(micro))
+        print(rownames(micro))
         dim_org <- micro
         dim_org_rna <- rna
 
