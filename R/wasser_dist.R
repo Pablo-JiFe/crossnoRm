@@ -40,6 +40,10 @@ dist_comp <-
         lapply(1:n_of_norm_meth, function(i) {
           rna <- rna_list[[i]]
 
+          if(ncol(rna) == 0 | ncol(rna) == length(test_grid)){
+            next
+          }
+
           rna_seq_norm_test <- rna[, colnames(rna) %in% curr_te_id]
 
 
