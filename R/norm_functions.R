@@ -154,9 +154,7 @@ norm_test <-
       )
       no_norm  <- conc_sets(
         rna = rna_norm,
-        microarray = microarray_ref,
-        test = TRUE,
-        microarray_test = FALSE
+        microarray = microarray_ref
       )
       pair <- "single"
 
@@ -187,9 +185,7 @@ norm_test <-
       )
       no_norm  <- conc_sets(
         rna = rna_norm,
-        microarray = microarray_ref,
-        test = TRUE,
-        microarray_test = microarray
+        microarray = microarray_ref
       )
 
       pair <- "double"
