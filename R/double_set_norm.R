@@ -40,45 +40,57 @@ conc_sets <-
 double_qn <-
   function(rna, microarray, test = FALSE, microarray_test = NULL) {
 
-    stopifnot((is.data.frame(rna) |
-                 tibble::is_tibble(rna)) &
-                (is.data.frame(microarray) | tibble::is_tibble(microarray)))
-
-    stopifnot((all(sapply(rna, is.numeric))) |
-                (all(sapply(
-                  microarray, is.numeric
-                ))))
-
-    stopifnot(!any(is.na(rna)))
-    stopifnot(!any(is.na(microarray)))
+    stopifnot(
+      (is.data.frame(rna) || tibble::is_tibble(rna)) &&
+        (is.data.frame(microarray) || tibble::is_tibble(microarray)),
+      all(vapply(rna, is.numeric, logical(1))),
+      all(vapply(microarray, is.numeric, logical(1))),
+      !anyNA(rna),
+      !anyNA(microarray)
+    )
 
     if (any(colnames(rna) %in% colnames(microarray))) {
       stop("Some patients are shared between RNA and microarray sets")
     } else {
-      print("Different RNA and Microarray patients")
+      message("Different RNA and Microarray patients")
     }
 
-    reference <-
-      single_qn(
-        data = microarray
-        )
+    reference <- single_qn(data = microarray)
+    storage.mode(reference) <- "double"
 
     rna_matrix <- as.matrix(rna)
+    microarray_matrix <- as.matrix(microarray)
+    storage.mode(rna_matrix) <- "double"
+    storage.mode(microarray_matrix) <- "double"
 
-    if (all(rownames(as.data.frame(rna_matrix)) == rownames(as.data.frame(reference)))) {
-      print("Genes in same order")
+    common_genes <- rownames(reference)
+    stopifnot(!is.null(common_genes), !is.null(rownames(rna_matrix)))
+
+    if (!identical(rownames(rna_matrix), common_genes)) {
+      idx <- match(common_genes, rownames(rna_matrix))
+      stopifnot(!anyNA(idx))
+      rna_matrix <- rna_matrix[idx, , drop = FALSE]
     } else {
-      rna_matrix <- rna_matrix[match(rownames(as.data.frame(reference)), rownames(rna_matrix)), , drop = FALSE]
-      rna_matrix <- as.matrix(rna_matrix)
+      message("Genes in same order")
     }
 
-    reference <- as.matrix(reference)
-    stopifnot(all(sapply(rna_matrix, is.numeric)))
-    stopifnot(all(sapply(reference, is.numeric)))
-    stopifnot(is.matrix(rna_matrix) & is.matrix(reference))
+    stopifnot(
+      is.matrix(rna_matrix), storage.mode(rna_matrix) == "double",
+      is.matrix(reference), storage.mode(reference) == "double",
+      !anyNA(rna_matrix), !anyNA(reference)
+    )
 
+    target_vec <- preprocessCore::normalize.quantiles.determine.target(
+      x = microarray_matrix,
+      target.length = nrow(rna_matrix)
+    )
+    storage.mode(target_vec) <- "double"
 
-    QN_rna_matrix <- preprocessCore::normalize.quantiles.use.target(x = rna_matrix, target = reference)
+    QN_rna_matrix <- preprocessCore::normalize.quantiles.use.target(
+      x = rna_matrix,
+      target = target_vec,
+      copy = TRUE
+    )
     dimnames(QN_rna_matrix) <- dimnames(rna_matrix)
 
     if (!test) {
@@ -91,13 +103,15 @@ double_qn <-
           ),
           "gene_name"
         )
-    } else if (test & is.null(microarray_test)) {
+    } else if (is.null(microarray_test)) {
       qn_normalized <- as.data.frame(QN_rna_matrix)
-    } else if (test & !is.null(microarray_test) && nrow(microarray_test) > 0) {
+    } else if (nrow(microarray_test) > 0) {
       qn_normalized <- conc_sets(QN_rna_matrix, microarray_test)
+    } else {
+      qn_normalized <- as.data.frame(QN_rna_matrix)
     }
 
-    print("double_qn ended")
+    message("double_qn ended")
     return(qn_normalized)
   }
 
