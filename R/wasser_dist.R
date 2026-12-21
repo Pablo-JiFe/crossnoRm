@@ -18,7 +18,7 @@ dist_comp <-
       curr_tr_id <- train_grid[[e]]
       curr_te_id <- test_grid[[e]]
 
-      if(length(curr_te_id) == 0){
+      if(length(curr_te_id) == 0 | length(curr_te_id) == length(train_grid[[length(train_grid)]])){
         return(NULL)
       }
 
