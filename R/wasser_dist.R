@@ -28,7 +28,7 @@ dist_comp <-
       run_id <- e
 
       print(dim(microarray_test))
-      prin(dim(microarray_train))
+      print(dim(microarray_train))
       print("here1")
       micro_norm <- norm_test(
         rna_norm = microarray_test,
