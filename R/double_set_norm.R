@@ -154,7 +154,7 @@ tdm_double <-
     stopifnot(data.table::is.data.table(rna),
               data.table::is.data.table(microarray))
 
-    tdm_obj <- tdm::tdm_transform(
+    tdm_obj <- TDM::tdm_transform(
       target_data = rna,
       ref_data = microarray,
       negative = FALSE,
