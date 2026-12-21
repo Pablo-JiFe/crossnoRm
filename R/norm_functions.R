@@ -86,7 +86,9 @@ norm_test <-
     if ((nrow(rna_norm) == 0 & !is.null(rna_norm)) & (nrow(rna_raw) == 0 & !is.null(rna_raw))) {
       rna_norm <- NULL
       rna_raw <- NULL
-    } else if (nrow(microarray) == 0 & !is.null(microarray)) {
+    }else if(is.null(microarray)){
+
+    }else if (nrow(microarray) == 0 & !is.null(microarray)) {
       microarray <- NULL
     }
 
