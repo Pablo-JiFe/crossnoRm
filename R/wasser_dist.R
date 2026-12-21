@@ -67,13 +67,14 @@ dist_comp <-
         test <- names(rna_norm[a])
 
         rna <- rna_norm[[a]]
+        print(rna)
         micro <- micro_norm[[a]]
 
         dim_org <- micro
         dim_org_rna <- rna
 
 
-        if (rownames(rna) == rownames(micro)) {
+        if (all(rownames(rna) == rownames(micro))) {
 
         } else{
           rna <- rna[match(rownames(micro), rownames(rna)), ]
