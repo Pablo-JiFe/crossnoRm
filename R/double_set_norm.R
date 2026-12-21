@@ -122,6 +122,47 @@ conc_sets <-
 double_qn <-
   function(rna, microarray, test = FALSE, microarray_test = NULL) {
 
+    stopifnot(
+      (is.data.frame(rna) || tibble::is_tibble(rna)) &&
+        (is.data.frame(microarray) || tibble::is_tibble(microarray)),
+      all(vapply(rna, is.numeric, logical(1))),
+      all(vapply(microarray, is.numeric, logical(1))),
+      !anyNA(rna),
+      !anyNA(microarray)
+    )
+
+    if (any(colnames(rna) %in% colnames(microarray))) {
+      stop("Some patients are shared between RNA and microarray sets")
+    } else {
+      message("Different RNA and Microarray patients")
+    }
+
+
+    rna_matrix <- as.matrix(rna)
+    microarray_matrix <- as.matrix(microarray)
+    storage.mode(rna_matrix) <- "double"
+    storage.mode(microarray_matrix) <- "double"
+
+    common_genes <- rownames(microarray_matrix)
+    stopifnot(!is.null(common_genes), !is.null(rownames(rna_matrix)))
+
+    if (!identical(rownames(rna_matrix), common_genes)) {
+      idx <- match(common_genes, rownames(rna_matrix))
+      stopifnot(!anyNA(idx))
+      rna_matrix <- rna_matrix[idx, , drop = FALSE]
+    } else {
+      message("Genes in same order")
+    }
+
+    stopifnot(
+      is.matrix(rna_matrix), storage.mode(rna_matrix) == "double",
+      is.matrix(microarray_matrix), storage.mode(microarray_matrix) == "double",
+      !anyNA(rna_matrix), !anyNA(microarray_matrix)
+    )
+
+    stopifnot(nrow(microarray_matrix) == nrow(rna_matrix))
+
+    stopifnot(all(rownames(microarray_matrix) == rownames(rna_matrix)))
     message("Preparing matrices")
 
     message(
@@ -173,6 +214,27 @@ double_qn <-
     message("RNA-seq normalization successfully completed")
 
     dimnames(QN_rna_matrix) <- dimnames(rna_matrix)
+
+    if (!test) {
+      qn_normalized <-
+        tibble::column_to_rownames(
+          dplyr::left_join(
+            tibble::rownames_to_column(as.data.frame(QN_rna_matrix), "gene_name"),
+            tibble::rownames_to_column(as.data.frame(microarray), "gene_name"),
+            by = "gene_name"
+          ),
+          "gene_name"
+        )
+    } else if (is.null(microarray_test)) {
+      qn_normalized <- as.data.frame(QN_rna_matrix)
+    } else if (nrow(microarray_test) > 0) {
+      qn_normalized <- conc_sets(QN_rna_matrix, microarray_test)
+    } else {
+      qn_normalized <- as.data.frame(QN_rna_matrix)
+    }
+
+    message("double_qn ended")
+    return(qn_normalized)
   }
 
 
