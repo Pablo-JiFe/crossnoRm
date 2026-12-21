@@ -5,7 +5,7 @@
 single_qn <-
   function(data) {
 
-    stopifnot(is.data.frame(data) | tibble::is.tibble(data))
+    stopifnot(is.data.frame(data) | tibble::is_tibble(data))
 
     stopifnot(all(sapply(data, is.numeric)))
 
@@ -33,7 +33,7 @@ single_qn <-
 npn_single <-
   function(data) {
 
-    stopifnot(is.data.frame(data) | tibble::is.tibble(data))
+    stopifnot(is.data.frame(data) | tibble::is_tibble(data))
 
     stopifnot(all(sapply(data, is.numeric)))
 
@@ -58,7 +58,7 @@ npn_single <-
 leave_single <-
   function(data) {
 
-    stopifnot(is.data.frame(data) | tibble::is.tibble(data))
+    stopifnot(is.data.frame(data) | tibble::is_tibble(data))
 
     stopifnot(all(sapply(data, is.numeric)))
 
@@ -74,7 +74,7 @@ leave_single <-
 z_score <-
   function(obj) {
 
-    stopifnot(is.data.frame(obj) | tibble::is.tibble(obj))
+    stopifnot(is.data.frame(obj) | tibble::is_tibble(obj))
 
     stopifnot(all(sapply(obj, is.numeric)))
 
@@ -101,7 +101,7 @@ z_score <-
 z_score_single <-
   function(data) {
 
-    stopifnot(is.data.frame(data) | tibble::is.tibble(data))
+    stopifnot(is.data.frame(data) | tibble::is_tibble(data))
 
     stopifnot(all(sapply(data, is.numeric)))
 

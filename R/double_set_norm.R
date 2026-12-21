@@ -72,6 +72,12 @@ double_qn <-
       rna_matrix <- as.matrix(rna_matrix)
     }
 
+    reference <- as.matrix(reference)
+    stopifnot(all(sapply(rna_matrix, is.numeric)))
+    stopifnot(all(sapply(reference, is.numeric)))
+    stopifnot(is.matrix(rna_matrix) & is.matrix(reference))
+
+
     QN_rna_matrix <- preprocessCore::normalize.quantiles.use.target(x = rna_matrix, target = reference)
     dimnames(QN_rna_matrix) <- dimnames(rna_matrix)
 
