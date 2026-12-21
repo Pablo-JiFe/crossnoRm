@@ -55,15 +55,13 @@ double_qn <-
       message("Different RNA and Microarray patients")
     }
 
-    reference <- single_qn(data = microarray)
-    storage.mode(reference) <- "double"
 
     rna_matrix <- as.matrix(rna)
     microarray_matrix <- as.matrix(microarray)
     storage.mode(rna_matrix) <- "double"
     storage.mode(microarray_matrix) <- "double"
 
-    common_genes <- rownames(reference)
+    common_genes <- rownames(microarray)
     stopifnot(!is.null(common_genes), !is.null(rownames(rna_matrix)))
 
     if (!identical(rownames(rna_matrix), common_genes)) {
@@ -76,13 +74,13 @@ double_qn <-
 
     stopifnot(
       is.matrix(rna_matrix), storage.mode(rna_matrix) == "double",
-      is.matrix(reference), storage.mode(reference) == "double",
-      !anyNA(rna_matrix), !anyNA(reference)
+      is.matrix(microarray), storage.mode(microarray) == "double",
+      !anyNA(rna_matrix), !anyNA(microarray)
     )
 
     stopifnot(nrow(microarray_matrix) == nrow(rna_matrix))
 
-    stopifnot(all(rownames(microarray_matrix) == rownames(rna_matrix)))
+    stopifnot(all(rownames(microarray_matrix) == data.matrix(rna_matrix)))
 
     target_vec <- preprocessCore::normalize.quantiles.determine.target(
       x = microarray_matrix
@@ -101,7 +99,7 @@ double_qn <-
         tibble::column_to_rownames(
           dplyr::left_join(
             tibble::rownames_to_column(as.data.frame(QN_rna_matrix), "gene_name"),
-            tibble::rownames_to_column(as.data.frame(reference), "gene_name"),
+            tibble::rownames_to_column(as.data.frame(microarray), "gene_name"),
             by = "gene_name"
           ),
           "gene_name"
