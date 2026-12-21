@@ -18,13 +18,18 @@ dist_comp <-
       curr_tr_id <- train_grid[[e]]
       curr_te_id <- test_grid[[e]]
 
+      if(length(curr_te_id) == 0){
+        next
+      }
 
       microarray_train <- microarray_ref[, !colnames(microarray_ref) %in% c(curr_tr_id, curr_te_id)]
       microarray_test <- microarray[, colnames(microarray) %in% curr_te_id]
 
       run_id <- e
 
-
+      print(dim(microarray_test))
+      prin(dim(microarray_train))
+      print("here1")
       micro_norm <- norm_test(
         rna_norm = microarray_test,
         rna_raw = microarray_test,
@@ -40,9 +45,7 @@ dist_comp <-
         lapply(1:n_of_norm_meth, function(i) {
           rna <- rna_list[[i]]
 
-          if(ncol(rna) == 0 | ncol(rna) == length(test_grid)){
-            next
-          }
+          print(paste0("here1", i))
 
           rna_seq_norm_test <- rna[, colnames(rna) %in% curr_te_id]
 
