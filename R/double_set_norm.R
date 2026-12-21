@@ -38,7 +38,7 @@ conc_sets <-
 
 #' @export
 double_qn <-
-  function(rna, microarray, test = FALSE, microarray_test = NULL, na.rm = TRUE) {
+  function(rna, microarray, test = FALSE, microarray_test = NULL) {
 
     stopifnot((is.data.frame(rna) |
                  tibble::is_tibble(rna)) &
@@ -60,9 +60,8 @@ double_qn <-
 
     reference <-
       single_qn(
-        data = microarray,
-        na.rm = na.rm
-      )
+        data = microarray
+        )
 
     rna_matrix <- as.matrix(rna)
 
