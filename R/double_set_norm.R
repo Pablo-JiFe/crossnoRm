@@ -17,8 +17,7 @@ conc_sets <-
     stopifnot(!any(is.na(rna)))
     stopifnot(!any(is.na(microarray)))
 
-    if (any(colnames(rna) %in% colnames(microarray)) |
-        any(colnames(microarray)[!colnames(microarray) %in% colnames(rna)])) {
+    if (any(colnames(rna) %in% colnames(microarray))) {
       stop("Some patients are shared between RNA and microarray sets")
     } else {
       print("Different RNA and Microarray patients")
@@ -53,8 +52,7 @@ double_qn <-
     stopifnot(!any(is.na(rna)))
     stopifnot(!any(is.na(microarray)))
 
-    if (any(colnames(rna) %in% colnames(microarray)) |
-        any(colnames(microarray)[!colnames(microarray) %in% colnames(rna)])) {
+    if (any(colnames(rna) %in% colnames(microarray))) {
       stop("Some patients are shared between RNA and microarray sets")
     } else {
       print("Different RNA and Microarray patients")
@@ -115,8 +113,7 @@ tdm_double <-
     stopifnot(!any(is.na(rna)))
     stopifnot(!any(is.na(microarray)))
 
-    if (any(colnames(rna) %in% colnames(microarray)) |
-        any(colnames(microarray)[!colnames(microarray) %in% colnames(rna)])) {
+    if (any(colnames(rna) %in% colnames(microarray))) {
       stop("Some patients are shared between RNA and microarray sets")
     } else {
       print("Different RNA and Microarray patients")
@@ -181,8 +178,7 @@ npn_double <-
     stopifnot(!any(is.na(rna)))
     stopifnot(!any(is.na(microarray)))
 
-    if (any(colnames(rna) %in% colnames(microarray)) |
-        any(colnames(microarray)[!colnames(microarray) %in% colnames(rna)])) {
+    if (any(colnames(rna) %in% colnames(microarray))) {
       stop("Some patients are shared between RNA and microarray sets")
     } else {
       print("Different RNA and Microarray patients")
@@ -227,8 +223,7 @@ z_score_double <-
     stopifnot(!any(is.na(rna)))
     stopifnot(!any(is.na(microarray)))
 
-    if (any(colnames(rna) %in% colnames(microarray)) |
-        any(colnames(microarray)[!colnames(microarray) %in% colnames(rna)])) {
+    if (any(colnames(rna) %in% colnames(microarray))) {
       stop("Some patients are shared between RNA and microarray sets")
     } else {
       print("Different RNA and Microarray patients")
