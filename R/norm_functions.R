@@ -7,11 +7,11 @@ norm_train <-
            directory = "",
            add_id = "") {
     stopifnot((is.data.frame(rna_raw) |
-                 tibble::is.tibble(rna_raw)) &
+                 tibble::is_tibble(rna_raw)) &
                 (is.data.frame(rna_norm) |
-                   tibble::is.tibble(rna_norm)) &
+                   tibble::is_tibble(rna_norm)) &
                 (is.data.frame(microarray) |
-                   tibble::is.tibble(microarray))
+                   tibble::is_tibble(microarray))
     )
 
     stopifnot(
@@ -27,9 +27,8 @@ norm_train <-
     stopifnot(!any(is.na(microarray)))
 
     if (any(colnames(rna_norm) %in% colnames(microarray)) |
-        any(colnames(microarray)[!colnames(microarray) %in% colnames(rna_norm)]) |
-        any(colnames(rna_raw) %in% colnames(microarray)) |
-        any(colnames(microarray)[!colnames(microarray) %in% colnames(rna_raw)])) {
+        any(colnames(rna_raw) %in% colnames(microarray))
+        ) {
       stop("Some patients are shared between RNA and microarray sets")
     } else {
       print("Different RNA and Microarray patients")
@@ -95,7 +94,7 @@ norm_test <-
     stopifnot(!(is.null(rna_raw) & is.null(microarray)) | !(is.null(rna_norm) & is.null(microarray)))
 
     stopifnot(is.data.frame(microarray_ref) |
-                tibble::is.tibble(microarray_ref))
+                tibble::is_tibble(microarray_ref))
 
     stopifnot(all(sapply(microarray_ref, is.numeric)))
 
@@ -108,7 +107,7 @@ norm_test <-
       print("No RNA test samples")
       stopifnot((
         is.data.frame(microarray) |
-          tibble::is.tibble(microarray)
+          tibble::is_tibble(microarray)
       ))
       stopifnot(all(sapply(microarray, is.numeric)))
 
@@ -123,9 +122,9 @@ norm_test <-
     } else if (is.null(microarray)) {
       print("No Microarray test samples")
       stopifnot((is.data.frame(rna_raw) |
-                   tibble::is.tibble(rna_raw)))
+                   tibble::is_tibble(rna_raw)))
       stopifnot((is.data.frame(rna_norm) |
-                   tibble::is.tibble(rna_norm)))
+                   tibble::is_tibble(rna_norm)))
       stopifnot(all(sapply(rna_raw, is.numeric)))
       stopifnot(all(sapply(rna_norm, is.numeric)))
 
