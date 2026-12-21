@@ -58,21 +58,17 @@ dist_comp <-
             directory = "",
             add_id = paste0(add_id, "_", run_id)
           )
-        })
+
 
       sapply(1:5, function(a) {
 
-        stopifnot(names(rna_n[a]) == names(micro_norm[a]))
+        stopifnot(all(names(rna_norm[a]) == names(micro_norm[a])))
 
-        test <- names(rna_n[a])
+        test <- names(rna_norm[a])
 
-        rna <- rna_n[[a]]
+        rna <- rna_norm[[a]]
         micro <- micro_norm[[a]]
 
-        print(dim(rna))
-        print(rownames(rna))
-        print(dim(micro))
-        print(rownames(micro))
         dim_org <- micro
         dim_org_rna <- rna
 
@@ -109,6 +105,8 @@ dist_comp <-
           )
 
         return(df)
+
+      })
 
       })
     })
