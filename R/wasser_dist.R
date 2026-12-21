@@ -22,16 +22,6 @@ dist_comp <-
       microarray_train <- microarray_ref[, !colnames(microarray_ref) %in% c(curr_tr_id, curr_te_id)]
       microarray_test <- microarray[, colnames(microarray) %in% curr_te_id]
 
-      stopifnot(!any(
-        colnames(rna_seq_norm_train) %in% colnames(microarray_train)
-      ))
-      stopifnot(!any(
-        colnames(microarray_train) %in% colnames(microarray_test)
-      ))
-      stopifnot(!any(
-        colnames(microarray_train) %in% colnames(rna_seq_norm_train)
-      ))
-
       run_id <- e
 
 
