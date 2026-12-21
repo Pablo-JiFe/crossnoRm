@@ -61,7 +61,7 @@ double_qn <-
     storage.mode(rna_matrix) <- "double"
     storage.mode(microarray_matrix) <- "double"
 
-    common_genes <- rownames(microarray)
+    common_genes <- rownames(microarray_matrix)
     stopifnot(!is.null(common_genes), !is.null(rownames(rna_matrix)))
 
     if (!identical(rownames(rna_matrix), common_genes)) {
@@ -74,16 +74,16 @@ double_qn <-
 
     stopifnot(
       is.matrix(rna_matrix), storage.mode(rna_matrix) == "double",
-      is.matrix(microarray), storage.mode(microarray) == "double",
-      !anyNA(rna_matrix), !anyNA(microarray)
+      is.matrix(microarray_matrix), storage.mode(microarray_matrix) == "double",
+      !anyNA(rna_matrix), !anyNA(microarray_matrix)
     )
 
     stopifnot(nrow(microarray_matrix) == nrow(rna_matrix))
 
-    stopifnot(all(rownames(microarray_matrix) == data.matrix(rna_matrix)))
+    stopifnot(all(rownames(microarray_matrix) == rownames(rna_matrix)))
 
     target_vec <- preprocessCore::normalize.quantiles.determine.target(
-      x = microarray_matrix
+      x = data.matrix(microarray_matrix)
     )
     storage.mode(target_vec) <- "double"
 
