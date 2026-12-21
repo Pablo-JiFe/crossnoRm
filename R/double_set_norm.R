@@ -80,9 +80,12 @@ double_qn <-
       !anyNA(rna_matrix), !anyNA(reference)
     )
 
+    stopifnot(nrow(microarray_matrix) == nrow(rna_matrix))
+
+    stopifnot(all(rownames(microarray_matrix) == rownames(rna_matrix)))
+
     target_vec <- preprocessCore::normalize.quantiles.determine.target(
-      x = microarray_matrix,
-      target.length = nrow(rna_matrix)
+      x = microarray_matrix
     )
     storage.mode(target_vec) <- "double"
 
