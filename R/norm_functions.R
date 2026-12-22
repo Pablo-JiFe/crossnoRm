@@ -305,8 +305,6 @@ norm_both_grid <-
       stopifnot(!any(colnames(microarray_train) %in% colnames(rna_seq_raw_train)))
       stopifnot(!any(colnames(microarray_train) %in% colnames(rna_seq_norm_train)))
 
-      add_id <- i
-
       norm_both(
         rna_train = rna_seq_norm_train,
         rna_train_raw = rna_seq_raw_train,
@@ -316,7 +314,7 @@ norm_both_grid <-
         microarray_test = microarray_test,
         save = save,
         directory = directory,
-        add_id = paste0("_", add_id, "_", pcnt)
+        add_id = pcnt
       )
     })
   }
