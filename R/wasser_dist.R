@@ -62,8 +62,6 @@ dist_comp <-
 
         stopifnot(all(names(rna_norm[a]) == names(micro_norm[a])))
 
-        test <- names(rna_norm[a])
-
         rna <- rna_norm[[a]]
 
         rna <- as.data.frame(rna)
@@ -97,6 +95,9 @@ dist_comp <-
           names_to = "names",
           values_to = "value"
         )
+
+        gc()
+        print(paste0(e,i,a))
 
         df <-
           data.frame(
