@@ -173,6 +173,11 @@ tdm_double <-
         )
     } else if (test & !microarray_test) {
       tdm_comp <- tdm_obj
+
+      tibble::column_to_rownames(
+        as.data.frame(tdm_obj),
+        "gene"
+      )
     } else if (test & !!microarray_test && nrow(microarray_test) > 0) {
       tdm_comp <- conc_sets(tdm_obj, microarray_test)
     }
