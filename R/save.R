@@ -21,7 +21,7 @@ save_function <-
 
 
     if (save == "list") {
-      res_list <- list(qn_norm, tdm_norm, npn_norm, z_norm, no_norm)
+      res_list <- list(qn_norm = qn_norm, tdm_norm = tdm_norm, npn_norm = npn_norm, z_norm = z_norm, no_norm = no_norm)
       names(res_list) <- paste0(add_id, c("_qn", "_tdm", "_npn", "_z", "_no"))
 
     } else if (save == "parquet") {
@@ -42,7 +42,7 @@ save_function <-
       arrow::write_parquet(z_norm  , paste0(directory, "z_test", add_id, ".parquet"))
       arrow::write_parquet(no_norm , paste0(directory, "no_test", add_id, ".parquet"))
 
-      res_list <- list(qn_norm, tdm_norm, npn_norm, z_norm, no_norm)
+      res_list <- list(qn_norm = qn_norm, tdm_norm = tdm_norm, npn_norm = npn_norm, z_norm = z_norm, no_norm = no_norm)
       names(res_list) <- paste0(add_id, c("_qn", "_tdm", "_npn", "_z", "_no"))
     }
   }
