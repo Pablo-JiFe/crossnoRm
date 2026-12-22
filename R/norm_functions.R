@@ -248,6 +248,8 @@ norm_both_grid <-
            rna_test_norm,
            rna_test_raw,
            microarray_test,
+           train_grid,
+           test_grid,
            save = "list",
            directory = ""
   ) {
