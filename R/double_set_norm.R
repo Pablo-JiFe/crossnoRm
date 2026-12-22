@@ -101,7 +101,7 @@ double_qn <-
           ),
           "gene_name"
         )
-    } else if (!microarray_test) {
+    } else if (!is.null(microarray_test)) {
       qn_normalized <- as.data.frame(QN_rna_matrix)
     } else if (nrow(microarray_test) > 0) {
       qn_normalized <- conc_sets(as.data.frame(QN_rna_matrix), as.data.frame(microarray_test))
@@ -175,8 +175,10 @@ tdm_double <-
 
     } else if (test &
                !is.null(microarray_test)) {
+      print(microarray_test)
+      print(class(microarray_test))
       tdm_comp <- conc_sets(tibble::column_to_rownames(as.data.frame(tdm_obj), "gene"),
-                            microarray_test)
+                            as.data.frame(microarray_test))
     }
 
     print("tdm_double ended")
