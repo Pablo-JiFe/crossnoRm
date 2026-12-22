@@ -34,6 +34,8 @@ norm_train <-
       print("Different RNA and Microarray patients")
     }
 
+    print(rna_norm)
+    print(microarray)
     if (nrow(rna_norm) == 0 | nrow(microarray) == 0) {
       obj <- ifelse(nrow(rna_norm) == 0, microarray, rna_norm)
       obj_dtm <- ifelse(nrow(rna_raw) == 0, microarray, rna_raw)
@@ -268,6 +270,9 @@ norm_both_grid <-
 
       microarray_train <- microarray_train[, !colnames(microarray_train) %in% c(curr_tr_id, curr_te_id)]
       microarray_test <- microarray_test[, !colnames(microarray_test) %in% c(curr_te_id, curr_tr_id)]
+
+      print(rna_seq_raw_train)
+      print(microarray_train)
 
       stopifnot(!any(colnames(rna_seq_raw_train) %in% colnames(rna_seq_raw_test)))
       stopifnot(!any(colnames(rna_seq_raw_train) %in% colnames(microarray_train)))
