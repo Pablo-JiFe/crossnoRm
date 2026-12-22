@@ -58,8 +58,9 @@ dist_comp <-
             directory = "",
             add_id = paste0(add_id, "_", run_id)
           )
-        print(rna_norm[1:2])
 
+          print(names(rna_norm[a]))
+          print(names(micro_norm[a]))
       sapply(1:5, function(a) {
 
         stopifnot(all(names(rna_norm[a]) == names(micro_norm[a])))
