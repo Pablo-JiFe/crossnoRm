@@ -50,6 +50,17 @@ norm_train <-
       pair <- "single"
     } else {
       print("start double")
+      nrow(rna_norm)
+      ncol(rna_norm)
+      ncol(microarray)
+      nrow(microarray)
+      class(microarray)
+      class(rna_norm)
+      dim(rna_norm)
+      dim(microarray)
+      is.null(rna_norm)
+      is.null(microarray)
+
       qn_norm  <- double_qn(rna = rna_norm, microarray = microarray)
       tdm      <- tdm_double(rna = rna_raw, microarray = microarray)
       npn_norm <- npn_double(rna = rna_norm, microarray = microarray)
