@@ -31,7 +31,7 @@ dist_comp <-
 
       micro_org <- tidyr::pivot_longer(
         microarray_test,
-        cols = dplyr::all_of(colnames(micro)),
+        cols = dplyr::all_of(colnames(microarray_test)),
         names_to = "names",
         values_to = "value"
       )
