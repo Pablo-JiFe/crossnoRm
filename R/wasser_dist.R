@@ -29,6 +29,13 @@ dist_comp <-
       microarray_train <- microarray_ref[, !colnames(microarray_ref) %in% c(curr_tr_id, curr_te_id)]
       microarray_test <- microarray[, colnames(microarray) %in% curr_te_id]
 
+      micro_org <- tidyr::pivot_longer(
+        microarray_test,
+        cols = dplyr::all_of(colnames(micro)),
+        names_to = "names",
+        values_to = "value"
+      )
+
       run_id <- e
 
       micro_norm <- norm_test(
@@ -112,7 +119,8 @@ dist_comp <-
             pcnt = (e - 1)/(n - 1),
             rna_norm = names(rna_list[i]),
             cross_norm = names(rna_norm[a]),
-            w = waddR::wasserstein_metric(rna_long$value, micro_long$value, p = 2)
+            w = waddR::wasserstein_metric(rna_long$value, micro_long$value, p = 2),
+            w_org = waddR::wasserstein_metric(rna_long$value, micro_org$value, p = 2)
 
           )
 
