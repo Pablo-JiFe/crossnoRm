@@ -101,10 +101,10 @@ double_qn <-
           ),
           "gene_name"
         )
-    } else if (!is.null(microarray_test)) {
+    } else if (!microarray_test) {
       qn_normalized <- as.data.frame(QN_rna_matrix)
     } else if (nrow(microarray_test) > 0) {
-      qn_normalized <- conc_sets(as.data.frame(QN_rna_matrix), as.data.frame(microarray_test))
+      qn_normalized <- conc_sets(QN_rna_matrix, microarray_test)
     } else {
       qn_normalized <- as.data.frame(QN_rna_matrix)
     }
@@ -170,13 +170,11 @@ tdm_double <-
         tibble::column_to_rownames(as.data.frame(dplyr::left_join(
           as.data.frame(microarray), tdm_obj, by = "gene"
         )), "gene")
-    } else if (test & is.null(microarray_test)) {
+    } else if (test & !microarray_test) {
       tdm_comp <-  tibble::column_to_rownames(as.data.frame(tdm_obj), "gene")
 
     } else if (test &
-               !is.null(microarray_test)) {
-      print(microarray_test)
-      print(class(microarray_test))
+               !!microarray_test && nrow(microarray_test) > 0) {
       tdm_comp <- conc_sets(tibble::column_to_rownames(as.data.frame(tdm_obj), "gene"),
                             as.data.frame(microarray_test))
     }
@@ -216,10 +214,10 @@ npn_double <-
     if (!test) {
       npn_microarray <- npn_single(microarray)
       npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
-    } else if (test & is.null(microarray_test)) {
+    } else if (test & !microarray_test) {
       npn <- npn_rna
     } else if (test &
-               !is.null(microarray_test)) {
+               !!microarray_test && nrow(microarray_test) > 0) {
       npn_microarray <- npn_single(microarray_test)
       npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
     }
@@ -259,10 +257,10 @@ z_score_double <-
     if (!test) {
       z_microarray <- as.data.frame(z_score(microarray))
       conc <- conc_sets(z_rna, z_microarray)
-    } else if (test & is.null(microarray_test)) {
+    } else if (test & !microarray_test) {
       conc <- z_rna
     } else if (test &
-               !is.null(microarray_test)) {
+               !!microarray_test && nrow(microarray_test) > 0) {
       z_microarray <- as.data.frame(z_score(microarray_test))
       conc <- conc_sets(z_rna, z_microarray)
     }
