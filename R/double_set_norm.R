@@ -101,7 +101,7 @@ double_qn <-
           ),
           "gene_name"
         )
-    } else if (!microarray_test) {
+    } else if (any(!microarray_test)) {
       qn_normalized <- as.data.frame(QN_rna_matrix)
     } else if (nrow(microarray_test) > 0) {
       qn_normalized <- conc_sets(QN_rna_matrix, microarray_test)
@@ -170,7 +170,7 @@ tdm_double <-
         tibble::column_to_rownames(as.data.frame(dplyr::left_join(
           as.data.frame(microarray), tdm_obj, by = "gene"
         )), "gene")
-    } else if (test & !microarray_test) {
+    } else if (test & any(!microarray_test)) {
       tdm_comp <-  tibble::column_to_rownames(as.data.frame(tdm_obj), "gene")
 
     } else if (test &
@@ -209,16 +209,16 @@ npn_double <-
       print("Different RNA and Microarray patients")
     }
 
-    npn_rna <- npn_single(rna)
+    npn_rna <- as.data.frame(npn_single(rna))
 
     if (!test) {
-      npn_microarray <- npn_single(microarray)
+      npn_microarray <- as.data.frame(npn_single(microarray))
       npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
-    } else if (test & !microarray_test) {
+    } else if (test & any(!microarray_test)) {
       npn <- npn_rna
     } else if (test &
                !!microarray_test && nrow(microarray_test) > 0) {
-      npn_microarray <- npn_single(microarray_test)
+      npn_microarray <- as.data.frame(npn_single(microarray))
       npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
     }
 
@@ -257,7 +257,7 @@ z_score_double <-
     if (!test) {
       z_microarray <- as.data.frame(z_score(microarray))
       conc <- conc_sets(z_rna, z_microarray)
-    } else if (test & !microarray_test) {
+    } else if (test & any(!microarray_test)) {
       conc <- z_rna
     } else if (test &
                !!microarray_test && nrow(microarray_test) > 0) {

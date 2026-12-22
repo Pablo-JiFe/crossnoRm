@@ -35,8 +35,13 @@ norm_train <-
     }
 
     if (ncol(rna_norm) == 0 | ncol(microarray) == 0) {
-      obj <- ifelse(ncol(rna_norm) == 0, microarray, rna_norm)
-      obj_dtm <- ifelse(ncol(rna_raw) == 0, microarray, rna_raw)
+      if(ncol(rna_norm) == 0){
+        obj <- microarray
+        obj_dtm <- microarray
+      }else if(ncol(microarray) == 0){
+        obj <- rna_norm
+        obj_dtm <- rna_raw
+      }
 
       print(obj)
 
@@ -127,7 +132,7 @@ norm_test <-
 
       pair <- "single"
 
-    } else if (is.null(microarray)) {
+    } else if (is.null(microarray) & ncol(microarray_ref) > 0) {
       print("No Microarray test samples")
       stopifnot((is.data.frame(rna_raw) |
                    tibble::is_tibble(rna_raw)))
@@ -166,7 +171,17 @@ norm_test <-
       )
       pair <- "single"
 
-    } else {
+    }else if(ncol(microarray_ref) == 0) {
+      print("No Microarray train samples, normalizing test rna without reference")
+      qn_norm  <- single_qn(rna_norm)
+      tdm      <- leave_single(rna_raw)
+      npn_norm <- npn_single(rna_norm)
+      z_norm   <- z_score_single(rna_norm)
+      no_norm  <- leave_single(rna_norm)
+
+      pair <- "single"
+
+    }else {
       qn_norm  <- double_qn(
         rna = rna_norm,
         microarray = microarray_ref,
