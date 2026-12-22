@@ -4,10 +4,10 @@
 #' @export
 conc_sets <-
   function(rna, microarray) {
-
     stopifnot((is.data.frame(rna) |
                  tibble::is_tibble(rna)) &
-                (is.data.frame(microarray) | tibble::is_tibble(microarray)))
+                (is.data.frame(microarray) |
+                   tibble::is_tibble(microarray)))
 
     stopifnot((all(sapply(rna, is.numeric))) |
                 (all(sapply(
@@ -38,15 +38,16 @@ conc_sets <-
 
 #' @export
 double_qn <-
-  function(rna, microarray, test = FALSE, microarray_test = NULL) {
-
+  function(rna,
+           microarray,
+           test = FALSE,
+           microarray_test = NULL) {
     stopifnot(
       (is.data.frame(rna) || tibble::is_tibble(rna)) &&
-        (is.data.frame(microarray) || tibble::is_tibble(microarray)),
+        (is.data.frame(microarray) ||
+           tibble::is_tibble(microarray)),
       all(vapply(rna, is.numeric, logical(1))),
-      all(vapply(microarray, is.numeric, logical(1))),
-      !anyNA(rna),
-      !anyNA(microarray)
+      all(vapply(microarray, is.numeric, logical(1))),!anyNA(rna),!anyNA(microarray)
     )
 
     if (any(colnames(rna) %in% colnames(microarray))) {
@@ -73,25 +74,21 @@ double_qn <-
     }
 
     stopifnot(
-      is.matrix(rna_matrix), storage.mode(rna_matrix) == "double",
-      is.matrix(microarray_matrix), storage.mode(microarray_matrix) == "double",
-      !anyNA(rna_matrix), !anyNA(microarray_matrix)
+      is.matrix(rna_matrix),
+      storage.mode(rna_matrix) == "double",
+      is.matrix(microarray_matrix),
+      storage.mode(microarray_matrix) == "double",!anyNA(rna_matrix),
+      !anyNA(microarray_matrix)
     )
 
     stopifnot(nrow(microarray_matrix) == nrow(rna_matrix))
 
     stopifnot(all(rownames(microarray_matrix) == rownames(rna_matrix)))
 
-    target_vec <- preprocessCore::normalize.quantiles.determine.target(
-      x = microarray_matrix
-    )
+    target_vec <- preprocessCore::normalize.quantiles.determine.target(x = microarray_matrix)
     storage.mode(target_vec) <- "double"
 
-    QN_rna_matrix <- preprocessCore::normalize.quantiles.use.target(
-      x = rna_matrix,
-      target = target_vec,
-      copy = TRUE
-    )
+    QN_rna_matrix <- preprocessCore::normalize.quantiles.use.target(x = rna_matrix, target = target_vec, copy = TRUE)
     dimnames(QN_rna_matrix) <- dimnames(rna_matrix)
 
     if (!test) {
@@ -119,11 +116,14 @@ double_qn <-
 
 #' @export
 tdm_double <-
-  function(rna, microarray, test = FALSE, microarray_test = NULL) {
-
+  function(rna,
+           microarray,
+           test = FALSE,
+           microarray_test = NULL) {
     stopifnot((is.data.frame(rna) |
                  tibble::is_tibble(rna)) &
-                (is.data.frame(microarray) | tibble::is_tibble(microarray)))
+                (is.data.frame(microarray) |
+                   tibble::is_tibble(microarray)))
 
     stopifnot((all(sapply(rna, is.numeric))) |
                 (all(sapply(
@@ -167,19 +167,16 @@ tdm_double <-
 
     if (!test) {
       tdm_comp <-
-        tibble::column_to_rownames(
-          as.data.frame(dplyr::left_join(as.data.frame(microarray), tdm_obj, by = "gene")),
-          "gene"
-        )
-    } else if (test & !microarray_test) {
-      tdm_comp <- tdm_obj
+        tibble::column_to_rownames(as.data.frame(dplyr::left_join(
+          as.data.frame(microarray), tdm_obj, by = "gene"
+        )), "gene")
+    } else if (test & is.null(microarray_test)) {
+      tdm_comp <-  tibble::column_to_rownames(as.data.frame(tdm_obj), "gene")
 
-      tibble::column_to_rownames(
-        as.data.frame(tdm_obj),
-        "gene"
-      )
-    } else if (test & !!microarray_test && nrow(microarray_test) > 0) {
-      tdm_comp <- conc_sets(tdm_obj, microarray_test)
+    } else if (test &
+               !is.null(microarray_test)) {
+      tdm_comp <- conc_sets(tibble::column_to_rownames(as.data.frame(tdm_obj), "gene"),
+                            microarray_test)
     }
 
     print("tdm_double ended")
@@ -189,11 +186,14 @@ tdm_double <-
 
 #' @export
 npn_double <-
-  function(rna, microarray, test = FALSE, microarray_test = NULL) {
-
+  function(rna,
+           microarray,
+           test = FALSE,
+           microarray_test = NULL) {
     stopifnot((is.data.frame(rna) |
                  tibble::is_tibble(rna)) &
-                (is.data.frame(microarray) | tibble::is_tibble(microarray)))
+                (is.data.frame(microarray) |
+                   tibble::is_tibble(microarray)))
 
     stopifnot((all(sapply(rna, is.numeric))) |
                 (all(sapply(
@@ -213,18 +213,13 @@ npn_double <-
 
     if (!test) {
       npn_microarray <- npn_single(microarray)
-      npn <- conc_sets(
-        rna = npn_rna,
-        microarray = npn_microarray
-      )
-    } else if (test & !microarray_test) {
+      npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
+    } else if (test & is.null(microarray_test)) {
       npn <- npn_rna
-    } else if (test & !!microarray_test && nrow(microarray_test) > 0) {
+    } else if (test &
+               !is.null(microarray_test)) {
       npn_microarray <- npn_single(microarray_test)
-      npn <- conc_sets(
-        rna = npn_rna,
-        microarray = npn_microarray
-      )
+      npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
     }
 
     print("npn_double ended")
@@ -234,11 +229,14 @@ npn_double <-
 
 #' @export
 z_score_double <-
-  function(rna, microarray, test = FALSE, microarray_test = NULL) {
-
+  function(rna,
+           microarray,
+           test = FALSE,
+           microarray_test = NULL) {
     stopifnot((is.data.frame(rna) |
                  tibble::is_tibble(rna)) &
-                (is.data.frame(microarray) | tibble::is_tibble(microarray)))
+                (is.data.frame(microarray) |
+                   tibble::is_tibble(microarray)))
 
     stopifnot((all(sapply(rna, is.numeric))) |
                 (all(sapply(
@@ -259,9 +257,10 @@ z_score_double <-
     if (!test) {
       z_microarray <- as.data.frame(z_score(microarray))
       conc <- conc_sets(z_rna, z_microarray)
-    } else if (test & !microarray_test) {
+    } else if (test & is.null(microarray_test)) {
       conc <- z_rna
-    } else if (test & !!microarray_test && nrow(microarray_test) > 0) {
+    } else if (test &
+               !is.null(microarray_test)) {
       z_microarray <- as.data.frame(z_score(microarray_test))
       conc <- conc_sets(z_rna, z_microarray)
     }
