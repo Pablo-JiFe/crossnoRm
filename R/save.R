@@ -1,48 +1,48 @@
-# Function to either save results inot lists or to parquet
+save_function <- function(qn_norm,
+                          tdm_norm,
+                          npn_norm,
+                          z_norm,
+                          no_norm,
+                          save = c("list", "parquet", "both"),
+                          split = "train",
+                          directory = "",
+                          add_id = "") {
+  save <- match.arg(save)
 
-save_function <-
-  function(qn_norm,
-           tdm_norm,
-           npn_norm,
-           z_norm,
-           no_norm,
-           save = "list",
-           directory = "",
-           add_id = "") {
-    if (substr(
-      start = stringr::str_length(directory),
-      stop = stringr::str_length(directory),
-      directory
-    ) == "/") {
+  suffix <- if (nzchar(add_id)) paste0("_", add_id) else ""
 
-    } else{
-      directory <- paste0(directory, "/")
+  res_list <- list(
+    qn_norm  = qn_norm,
+    tdm_norm = tdm_norm,
+    npn_norm = npn_norm,
+    z_norm   = z_norm,
+    no_norm  = no_norm
+  )
+  names(res_list) <- paste0(add_id, if (nzchar(add_id)) "_" else "", names(res_list))
+
+  if (save %in% c("parquet", "both")) {
+    if (!nzchar(directory)) {
+      stop("`directory` must be non-empty when `save` is 'parquet' or 'both'.", call. = FALSE)
     }
 
+    dir_clean <- sub("/+$", "", directory)
+    datasets <- list(
+      qn  = qn_norm,
+      tdm = tdm_norm,
+      npn = npn_norm,
+      z   = z_norm,
+      no  = no_norm
+    )
 
-    if (save == "list") {
-      res_list <- list(qn_norm = qn_norm, tdm_norm = tdm_norm, npn_norm = npn_norm, z_norm = z_norm, no_norm = no_norm)
-      names(res_list) <- paste0(add_id, c("_qn", "_tdm", "_npn", "_z", "_no"))
+    for (nm in names(datasets)) {
+      out_path <- file.path(dir_clean, paste0(nm, "_", split, suffix, ".parquet"))
+      arrow::write_parquet(datasets[[nm]], out_path)
+    }
 
-    } else if (save == "parquet") {
-      add_id <- paste0("_", add_id)
-      arrow::write_parquet(qn_norm , paste0(directory, "qn_train", add_id, ".parquet"))
-      arrow::write_parquet(tdm     , paste0(directory, "tdm_train", add_id, ".parquet"))
-      arrow::write_parquet(npn_norm,
-                           paste0(directory, "npn_train", add_id, ".parquet"))
-      arrow::write_parquet(z_norm  , paste0(directory, "z_train", add_id, ".parquet"))
-      arrow::write_parquet(no_norm , paste0(directory, "no_train", add_id, ".parquet"))
-      res_list <- "Done"
-    } else if (save == "both") {
-      add_id <- paste0("_", add_id)
-      arrow::write_parquet(qn_norm , paste0(directory, "qn_test", add_id, ".parquet"))
-      arrow::write_parquet(tdm     , paste0(directory, "tdm_test", add_id, ".parquet"))
-      arrow::write_parquet(npn_norm,
-                           paste0(directory, "npn_test", add_id, ".parquet"))
-      arrow::write_parquet(z_norm  , paste0(directory, "z_test", add_id, ".parquet"))
-      arrow::write_parquet(no_norm , paste0(directory, "no_test", add_id, ".parquet"))
-
-      res_list <- list(qn_norm = qn_norm, tdm_norm = tdm_norm, npn_norm = npn_norm, z_norm = z_norm, no_norm = no_norm)
-      names(res_list) <- paste0(add_id, c("_qn", "_tdm", "_npn", "_z", "_no"))
+    if (save == "parquet") {
+      return("Done")
     }
   }
+
+  res_list
+}
