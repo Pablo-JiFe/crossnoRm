@@ -66,7 +66,11 @@ dist_comp <-
 
         rna <- rna_norm[[a]]
 
+        rna <- as.data.frame(rna)
+
         micro <- micro_norm[[a]]
+
+        micro <- as.data.frame(micro)
 
         dim_org <- micro
         dim_org_rna <- rna
