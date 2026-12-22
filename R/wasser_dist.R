@@ -58,7 +58,7 @@ dist_comp <-
             directory = "",
             add_id = paste0(add_id, "_", run_id)
           )
-
+        print(rna_norm[1:2])
 
       sapply(1:5, function(a) {
 
