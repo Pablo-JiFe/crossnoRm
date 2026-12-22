@@ -104,7 +104,7 @@ double_qn <-
     } else if (!microarray_test) {
       qn_normalized <- as.data.frame(QN_rna_matrix)
     } else if (nrow(microarray_test) > 0) {
-      qn_normalized <- conc_sets(QN_rna_matrix, microarray_test)
+      qn_normalized <- conc_sets(as.data.frame(QN_rna_matrix), as.data.frame(microarray_test))
     } else {
       qn_normalized <- as.data.frame(QN_rna_matrix)
     }
