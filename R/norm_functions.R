@@ -34,12 +34,14 @@ norm_train <-
       print("Different RNA and Microarray patients")
     }
 
-    print(rna_norm)
-    print(microarray)
     if (ncol(rna_norm) == 0 | ncol(microarray) == 0) {
       obj <- ifelse(ncol(rna_norm) == 0, microarray, rna_norm)
       obj_dtm <- ifelse(ncol(rna_raw) == 0, microarray, rna_raw)
 
+      print(obj)
+      print(obj_dtm)
+      obj <- as.data.frame(obj)
+      obj_dtm <- as.data.frame(obj_dtm)
       print("start single")
       qn_norm  <- single_qn(obj)
       tdm      <- leave_single(obj_dtm)
@@ -50,16 +52,6 @@ norm_train <-
       pair <- "single"
     } else {
       print("start double")
-      print(nrow(rna_norm))
-      print(ncol(rna_norm))
-      print(ncol(microarray))
-      print(nrow(microarray))
-      print(class(microarray))
-      print(class(rna_norm))
-      print(dim(rna_norm))
-      print(dim(microarray))
-      print(is.null(rna_norm))
-      print(is.null(microarray))
 
       qn_norm  <- double_qn(rna = rna_norm, microarray = microarray)
       tdm      <- tdm_double(rna = rna_raw, microarray = microarray)
