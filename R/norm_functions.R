@@ -39,9 +39,11 @@ norm_train <-
       obj_dtm <- ifelse(ncol(rna_raw) == 0, microarray, rna_raw)
 
       print(obj)
+
       print(obj_dtm)
       obj <- as.data.frame(obj)
       obj_dtm <- as.data.frame(obj_dtm)
+
       print("start single")
       qn_norm  <- single_qn(obj)
       tdm      <- leave_single(obj_dtm)

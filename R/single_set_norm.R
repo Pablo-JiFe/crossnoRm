@@ -41,8 +41,10 @@ npn_single <-
 
     stopifnot(!any(is.na(obj_matrix)))
 
+    print(obj_matrix[1:5,1:5])
     npn_matrix <- huge::huge.npn(t(obj_matrix), npn.func = "shrinkage")
 
+    print(npn_matrix[1:5,1:5])
     npn_matrix_t <- t(npn_matrix)
 
     dimnames(npn_matrix_t) <- dimnames(obj_matrix)
