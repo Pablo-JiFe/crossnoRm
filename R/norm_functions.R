@@ -34,10 +34,11 @@ norm_train <-
       print("Different RNA and Microarray patients")
     }
 
-    if ((nrow(rna_raw) == 0 | nrow(microarray) == 0) & (nrow(rna_norm) == 0 | nrow(microarray) == 0)) {
+    if (nrow(rna_norm) == 0 | nrow(microarray) == 0) {
       obj <- ifelse(nrow(rna_norm) == 0, microarray, rna_norm)
       obj_dtm <- ifelse(nrow(rna_raw) == 0, microarray, rna_raw)
 
+      print("start single")
       qn_norm  <- single_qn(obj)
       tdm      <- leave_single(obj_dtm)
       npn_norm <- npn_single(obj)
@@ -46,6 +47,7 @@ norm_train <-
 
       pair <- "single"
     } else {
+      print("start double")
       qn_norm  <- double_qn(rna = rna_norm, microarray = microarray)
       tdm      <- tdm_double(rna = rna_raw, microarray = microarray)
       npn_norm <- npn_double(rna = rna_norm, microarray = microarray)
@@ -80,9 +82,8 @@ norm_test <-
            add_id = "") {
 
     stopifnot(!(is.null(rna_norm) & !is.null(rna_raw)))
-    stopifnot(!(is.null(rna_raw) & !is.null(rna_norm)))
 
-    if ((nrow(rna_norm) == 0 & !is.null(rna_norm)) & (nrow(rna_raw) == 0 & !is.null(rna_raw))) {
+    if ((nrow(rna_norm) == 0 & !is.null(rna_norm))) {
       rna_norm <- NULL
       rna_raw <- NULL
     }else if(is.null(microarray)){
@@ -229,8 +230,8 @@ norm_both <-
     res_norm_test <- norm_test(
       rna_norm = rna_test,
       rna_raw = rna_test_raw,
-      microarray = microarray_train,
-      microarray_ref = microarray,
+      microarray = microarray_test,
+      microarray_ref = microarray_train,
       save = save,
       directory = directory,
       add_id = add_id
