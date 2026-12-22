@@ -4,13 +4,13 @@ save_function <- function(qn_norm,
                           z_norm,
                           no_norm,
                           save = c("list", "parquet", "both"),
-                          split = "train",
+                          split = "",
                           directory = "",
                           add_id = "") {
   save <- match.arg(save)
 
 
-  suffix <- if (nzchar(add_id)) paste0("_", add_id) else ""
+  suffix <- if (nzchar(add_id)) add_id else ""
 
   res_list <- list(
     qn_norm  = qn_norm,
@@ -43,7 +43,6 @@ save_function <- function(qn_norm,
 
     for (nm in names(datasets)) {
       out_path <- file.path(dir_clean, paste0(nm, "_", split, suffix, ".parquet"))
-      print(as.data.frame(datasets[[nm]]))
       arrow::write_parquet(as.data.frame(datasets[[nm]]), out_path)
     }
 

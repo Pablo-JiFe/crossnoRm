@@ -282,6 +282,8 @@ norm_both_grid <-
       curr_tr_id <- train_grid[[i]]
       curr_te_id <- test_grid[[i]]
 
+      pcnt <- (i - 1)/(n - 1)
+
       rna_seq_raw_train <- rna_train_raw[, colnames(rna_train_raw) %in% curr_tr_id]
       rna_seq_norm_train <- rna_train_norm[, colnames(rna_train_norm) %in% curr_tr_id]
       rna_seq_raw_test <- rna_test_raw[, colnames(rna_test_raw) %in% curr_te_id]
@@ -309,7 +311,7 @@ norm_both_grid <-
         microarray_test = microarray_test,
         save = save,
         directory = directory,
-        add_id = paste0("_", add_id)
+        add_id = paste0("_", add_id, "_", pcnt)
       )
     })
   }
