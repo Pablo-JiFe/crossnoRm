@@ -43,9 +43,6 @@ norm_train <-
         obj_dtm <- rna_raw
       }
 
-      print(obj)
-
-      print(obj_dtm)
       obj <- as.data.frame(obj)
       obj_dtm <- as.data.frame(obj_dtm)
 
@@ -75,6 +72,7 @@ norm_train <-
       z_norm = z_norm,
       no_norm = no_norm,
       save = save,
+      split = "train",
       directory = directory,
       add_id = paste0(pair, "_", add_id)
     )
@@ -221,6 +219,7 @@ norm_test <-
       z_norm = z_norm,
       no_norm = no_norm,
       save = save,
+      split = "test",
       directory = directory,
       add_id = paste0(pair, "_", add_id)
     )
@@ -290,9 +289,6 @@ norm_both_grid <-
 
       microarray_train <- microarray_train[, !colnames(microarray_train) %in% c(curr_tr_id, curr_te_id)]
       microarray_test <- microarray_test[, !colnames(microarray_test) %in% c(curr_te_id, curr_tr_id)]
-
-      print(rna_seq_raw_train)
-      print(microarray_train)
 
       stopifnot(!any(colnames(rna_seq_raw_train) %in% colnames(rna_seq_raw_test)))
       stopifnot(!any(colnames(rna_seq_raw_train) %in% colnames(microarray_train)))

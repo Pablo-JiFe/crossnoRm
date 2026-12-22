@@ -9,6 +9,7 @@ save_function <- function(qn_norm,
                           add_id = "") {
   save <- match.arg(save)
 
+
   suffix <- if (nzchar(add_id)) paste0("_", add_id) else ""
 
   res_list <- list(
@@ -25,7 +26,7 @@ save_function <- function(qn_norm,
       stop("`directory` must be non-empty when `save` is 'parquet' or 'both'.", call. = FALSE)
     }
 
-    dir_clean <- sub("/+$", "", directory)
+    dir_clean <- paste0(sub("/+$", "", directory), "/", split)
     datasets <- list(
       qn  = qn_norm,
       tdm = tdm_norm,
@@ -33,6 +34,12 @@ save_function <- function(qn_norm,
       z   = z_norm,
       no  = no_norm
     )
+
+    if (dir.exists(dir_clean)) {
+      paste0(split, " directory already exists")
+    } else{
+      dir.create(dir_clean)
+    }
 
     for (nm in names(datasets)) {
       out_path <- file.path(dir_clean, paste0(nm, "_", split, suffix, ".parquet"))
