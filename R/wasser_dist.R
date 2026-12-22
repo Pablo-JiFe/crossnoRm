@@ -44,8 +44,6 @@ dist_comp <-
 
           rna_seq_norm_test <- rna[, colnames(rna) %in% curr_te_id]
 
-          run_id <- paste0(e, "_", i)
-
           message(paste0("GRID ", e, " Meth ", i ))
 
 
