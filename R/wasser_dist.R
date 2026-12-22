@@ -15,11 +15,15 @@ dist_comp <-
     n <- length(train_grid)
 
     lapply(1:n, function(e) {
+
+      print(paste("Starting", (e - 1)/(n - 1), "%"))
+
       curr_tr_id <- train_grid[[e]]
       curr_te_id <- test_grid[[e]]
 
-      if(length(curr_te_id) == 0 | length(curr_te_id) == length(train_grid[[length(train_grid)]])){
+      if(length(curr_te_id) == 0 | (length(curr_te_id) == length(train_grid[[length(train_grid)]]))){
         return(NULL)
+        print("0 or 100%, skipping")
       }
 
       microarray_train <- microarray_ref[, !colnames(microarray_ref) %in% c(curr_tr_id, curr_te_id)]
