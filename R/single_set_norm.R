@@ -87,7 +87,7 @@ z_score <-
       apply(obj, 1, sd, na.rm = TRUE)
 
     scaled <- apply(obj, 2, function(i) {
-                        (i - mean_gene) / sd_gene
+                        (i - mean_gene) / (sd_gene + 1e-10)
                       })
 
     print("z_score ended")
