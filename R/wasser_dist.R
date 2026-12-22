@@ -93,6 +93,8 @@ dist_comp <-
           values_to = "value"
         )
 
+        print(any(is.na(rna_long$value)))
+
         micro_long <- tidyr::pivot_longer(
           micro,
           cols = dplyr::all_of(colnames(micro)),
@@ -100,14 +102,16 @@ dist_comp <-
           values_to = "value"
         )
 
+        print(any(is.na(micro_long$value)))
+
         gc()
         print(paste0(e,i,a))
 
         df <-
           data.frame(
-            pcnt = e,
-            rna_norm = i,
-            cross_norm = a,
+            pcnt = (e - 1)/(n - 1),
+            rna_norm = names(rna_list[i]),
+            cross_norm = names(rna_norm[a]),
             w = waddR::wasserstein_metric(rna_long$value, micro_long$value, p = 2)
 
           )
