@@ -43,7 +43,7 @@ save_function <- function(qn_norm,
 
     for (nm in names(datasets)) {
       out_path <- file.path(dir_clean, paste0(nm, "_", split, suffix, ".parquet"))
-      arrow::write_parquet(datasets[[nm]], out_path)
+      arrow::write_parquet(as.data.frame(datasets[[nm]]), out_path)
     }
 
     if (save == "parquet") {
