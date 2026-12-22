@@ -30,8 +30,8 @@ dist_comp <-
       microarray_test <- microarray[, colnames(microarray) %in% curr_te_id]
 
       micro_org <- tidyr::pivot_longer(
-        microarray_test,
-        cols = dplyr::all_of(colnames(microarray_test)),
+        microarray_train,
+        cols = dplyr::all_of(colnames(microarray_train)),
         names_to = "names",
         values_to = "value"
       )
