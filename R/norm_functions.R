@@ -239,6 +239,7 @@ norm_both <-
            save = "list",
            directory = "",
            add_id = "") {
+    print("Train")
     res_norm_train <- norm_train(
       rna_norm = rna_train,
       rna_raw = rna_train_raw,
@@ -247,6 +248,8 @@ norm_both <-
       directory = directory,
       add_id = add_id
     )
+
+    print("Test")
 
     res_norm_test <- norm_test(
       rna_norm = rna_test,
@@ -283,6 +286,8 @@ norm_both_grid <-
       curr_te_id <- test_grid[[i]]
 
       pcnt <- (i - 1)/(n - 1)
+
+      print(pcnt)
 
       rna_seq_raw_train <- rna_train_raw[, colnames(rna_train_raw) %in% curr_tr_id]
       rna_seq_norm_train <- rna_train_norm[, colnames(rna_train_norm) %in% curr_tr_id]
