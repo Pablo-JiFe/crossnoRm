@@ -36,9 +36,9 @@ norm_train <-
 
     print(rna_norm)
     print(microarray)
-    if (nrow(rna_norm) == 0 | nrow(microarray) == 0) {
-      obj <- ifelse(nrow(rna_norm) == 0, microarray, rna_norm)
-      obj_dtm <- ifelse(nrow(rna_raw) == 0, microarray, rna_raw)
+    if (ncol(rna_norm) == 0 | ncol(microarray) == 0) {
+      obj <- ifelse(ncol(rna_norm) == 0, microarray, rna_norm)
+      obj_dtm <- ifelse(ncol(rna_raw) == 0, microarray, rna_raw)
 
       print("start single")
       qn_norm  <- single_qn(obj)
@@ -96,12 +96,12 @@ norm_test <-
 
     stopifnot(!(is.null(rna_norm) & !is.null(rna_raw)))
 
-    if ((nrow(rna_norm) == 0 & !is.null(rna_norm))) {
+    if ((ncol(rna_norm) == 0 & !is.null(rna_norm))) {
       rna_norm <- NULL
       rna_raw <- NULL
     }else if(is.null(microarray)){
 
-    }else if (nrow(microarray) == 0 & !is.null(microarray)) {
+    }else if (ncol(microarray) == 0 & !is.null(microarray)) {
       microarray <- NULL
     }
 
