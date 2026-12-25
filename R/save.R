@@ -44,7 +44,7 @@ save_function <- function(qn_norm,
 
     for (i in seq_along(datasets)) {
       out_path <- file.path(dir_clean, paste0(base_names[[i]], ".parquet"))
-      arrow::write_parquet(as.data.frame(datasets[[i]]), out_path)
+      arrow::write_parquet(tibble::rownames_to_column(as.data.frame(datasets[[i]]), "gene_name"), out_path)
     }
 
     if (save == "parquet") {
