@@ -6,9 +6,9 @@ train_grid_rec <-
     lapply(seq(0, 100, length.out = n_grids), function(i) {
       pcnt <- i / 100
 
-      n_samp <- length(train_rec_id) * pcnt
+      n_samp <- length(train_ids) * pcnt
 
-      sample(train_rec_id, size = n_samp)
+      sample(train_ids, size = n_samp)
 
     })
   }
@@ -20,9 +20,9 @@ test_grid_rec <-
       stopifnot(is.character(test_ids) | !is.data.frame(test_ids))
       pcnt <- i / 100
 
-      n_samp <- length(test_rec_id) * pcnt
+      n_samp <- length(test_ids) * pcnt
 
-      sample(test_rec_id, size = n_samp)
+      sample(test_ids, size = n_samp)
 
     })
   }

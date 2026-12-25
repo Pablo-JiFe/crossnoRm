@@ -101,12 +101,11 @@ double_qn <-
           ),
           "gene_name"
         )
-    } else if (any(!microarray_test)) {
+    } else if (test & any(!microarray_test)) {
       qn_normalized <- as.data.frame(QN_rna_matrix)
-    } else if (nrow(microarray_test) > 0) {
-      qn_normalized <- conc_sets(QN_rna_matrix, microarray_test)
-    } else {
-      qn_normalized <- as.data.frame(QN_rna_matrix)
+    }  else if (test &
+                any(!!microarray_test) && nrow(microarray_test) > 0) {
+      qn_normalized <- conc_sets(as.data.frame(QN_rna_matrix), microarray_test)
     }
 
     message("double_qn ended")
@@ -174,7 +173,7 @@ tdm_double <-
       tdm_comp <-  tibble::column_to_rownames(as.data.frame(tdm_obj), "gene")
 
     } else if (test &
-               !!microarray_test && nrow(microarray_test) > 0) {
+               any(!!microarray_test) && nrow(microarray_test) > 0) {
       tdm_comp <- conc_sets(tibble::column_to_rownames(as.data.frame(tdm_obj), "gene"),
                             as.data.frame(microarray_test))
     }
@@ -217,8 +216,8 @@ npn_double <-
     } else if (test & any(!microarray_test)) {
       npn <- npn_rna
     } else if (test &
-               !!microarray_test && nrow(microarray_test) > 0) {
-      npn_microarray <- as.data.frame(npn_single(microarray))
+               any(!!microarray_test) && nrow(microarray_test) > 0) {
+      npn_microarray <- as.data.frame(npn_single(microarray_test))
       npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
     }
 
@@ -260,7 +259,7 @@ z_score_double <-
     } else if (test & any(!microarray_test)) {
       conc <- z_rna
     } else if (test &
-               !!microarray_test && nrow(microarray_test) > 0) {
+               any(!!microarray_test) && nrow(microarray_test) > 0) {
       z_microarray <- as.data.frame(z_score(microarray_test))
       conc <- conc_sets(z_rna, z_microarray)
     }

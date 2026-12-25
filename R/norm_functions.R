@@ -163,10 +163,8 @@ norm_test <-
         test = TRUE,
         microarray_test = FALSE
       )
-      no_norm  <- conc_sets(
-        rna = rna_norm,
-        microarray = microarray_ref
-      )
+      no_norm  <- leave_single(rna_norm)
+
       pair <- "single"
 
     }else if(ncol(microarray_ref) == 0) {
@@ -180,6 +178,7 @@ norm_test <-
       pair <- "single"
 
     }else {
+      print("Normalizing rna and conc with mircoarray")
       qn_norm  <- double_qn(
         rna = rna_norm,
         microarray = microarray_ref,
@@ -206,7 +205,7 @@ norm_test <-
       )
       no_norm  <- conc_sets(
         rna = rna_norm,
-        microarray = microarray_ref
+        microarray = microarray
       )
 
       pair <- "double"
@@ -285,7 +284,7 @@ norm_both_grid <-
       curr_tr_id <- train_grid[[i]]
       curr_te_id <- test_grid[[i]]
 
-      pcnt <- (i - 1)/(n - 1)
+      pcnt <- round((i - 1)/(n - 1), digits = 2)
 
       print(pcnt)
 

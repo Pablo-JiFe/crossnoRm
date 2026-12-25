@@ -27,7 +27,7 @@ metadata_train_test <-
 
   }
 
-
+#' @export
 cox_regression_lasso <-
   function(metadata,
            counts,
@@ -274,5 +274,385 @@ pc_res <-
       pc50_tr = pc50_tr,
       pc50_test = pc50_test
     )
+
+  }
+
+
+svm <- function(metadata,
+                counts,
+                class = "",
+                train_ids = "",
+                test_ids = "",
+                rna_train_ids = "",
+                rna_test_ids = "",
+                pcnt = "") {
+  stopifnot(is.character(class), length(class) == 1, nzchar(class))
+  stopifnot(all(sapply(counts, is.numeric)))
+
+  metadata_split <-
+    metadata_train_test(metadata = metadata,
+                        train_ids = train_ids,
+                        test_ids = test_ids)
+
+  metadata_train <- metadata_split$metadata_train
+  metadata_test <- metadata_split$metadata_test
+
+  print("SVM")
+
+  colname <- paste0('correct_', class)
+  overall <- paste0("SVM_", class)
+
+  if (pcnt == 0 | pcnt == 100) {
+    x <-
+      data_frame("{colname}" := NaN,
+                 youden_j = NaN,
+                 overall = overall)
+
+    return(x)
+
+  } else{
+    grid_idx <- (pcnt / 10) + 1
+    train_id <- rna_train_ids
+    test_id <- rna_test_ids
+    metadata_train <-
+      dplyr::mutate(metadata_train, rnaseq = ifelse(sampleID %in% c(train_id, test_id), "YES", "NO"))
+    metadata_test <-
+      dplyr::mutate(metadata_test, rnaseq = ifelse(sampleID %in% c(train_id, test_id), "YES", "NO"))
+
+
+    counts <- tibble::rownames_to_column(counts, "sampleID")
+
+    train <-
+      dplyr::mutate(
+        dplyr::drop_na(
+          tibble::column_to_rownames(
+            dplyr::left_join(dplyr::select(
+              metadata_train, c(dplyr::all_of(class), sampleID)
+            ), counts, by = "sampleID"),
+            "sampleID"
+          ),
+          dplyr::all_of(class)
+        ),
+        dplyr::across(dplyr::all_of(class), as.factor)
+      )
+
+
+    test <-
+      dplyr::mutate(
+        dplyr::drop_na(
+          tibble::column_to_rownames(
+            dplyr::left_join(dplyr::select(
+              metadata_test, c(dplyr::all_of(class), sampleID)
+            ), counts, by = "sampleID"),
+            "sampleID"
+          ),
+          dplyr::all_of(class)
+        ),
+        dplyr::across(dplyr::all_of(class), as.factor)
+      )
+
+
+    folds <- rsample::vfold_cv(train, v = 3, strata = dplyr::all_of(class))
+
+    fml <- reformulate(".", response = class)
+
+    recipe <-
+      themis::step_downsample(recipes::recipe(fml, data = train), dplyr::all_of(class))
+
+    svm_mod <-
+      parsnip::set_engine(
+        parsnip::svm_rbf(
+          mode = "classification",
+          cost = tune::tune(),
+          rbf_sigma = tune::tune()
+        ),
+        "kernlab"
+      )
+
+    svm_wflow <-
+      workflows::add_recipe(workflows::add_model(workflows::workflow(), svm_mod),
+                            recipe)
+
+    svm_set <- parsnip::extract_parameter_set_dials(svm_wflow)
+
+    search_res <-
+      tune::tune_bayes(
+        svm_wflow,
+        resamples = folds,
+        param_info = svm_set,
+        initial = 5,
+        iter = 10,
+        metrics = yardstick::metric_set(roc_auc),
+        control = tune::control_bayes(no_improve = 5, verbose = TRUE)
+      )
+
+    best_params <- tune::select_best(search_res, metric = "roc_auc")
+    final_wf <- tune::finalize_workflow(svm_wflow, best_params)
+    final_fit <- parsnip::fit(final_wf, data = train)
+
+    x <-
+      mutate(
+        parsnip::augment(final_fit, test),
+        corr = .pred_class == .data[[class]],
+        .pred_class = as.numeric(.pred_class)
+      )
+
+    sensit <-
+      yardstick::sens(
+        parsnip::augment(final_fit, test),
+        truth = dplyr::all_of(class),
+        estimate = .pred_class
+      )
+
+    specif <-
+      yardstick::spec(
+        parsnip::augment(final_fit, test),
+        truth = dplyr::all_of(class),
+        estimate = .pred_class
+      )
+
+    youden_j <- (sensit$.estimate + specif$.estimate) - 1
+
+    dplyr::rename(
+      dplyr::mutate(
+        dplyr::summarise(x, correct = mean(corr)),
+        overall = overall,
+        youden_j = youden_j
+      ),
+      "{colname}" := correct
+    )
+  }
+}
+
+
+
+
+
+random_forest <-
+  function(metadata,
+           counts,
+           train_ids = NULL,
+           test_ids = NULL,
+           col_event = "") {
+    stopifnot(is.character(col_event) & is.character(col_time))
+    stopifnot(all(sapply(counts, is.numeric)))
+
+    if (col_event == "" | col_time == "") {
+      stop("Name of event and time column must be provided at col_event and col_time")
+    }
+
+    print("rand_forrest")
+
+
+    metadata_split <-
+      metadata_train_test(metadata = metadata,
+                          train_ids = train_ids,
+                          test_ids = test_ids)
+
+    metadata_train <- metadata_split$metadata_train
+    metadata_test <- metadata_split$metadata_test
+
+    print("rand_forrest")
+
+    metadata_train <- dplyr::select(metadata_train, c(sampleID, dplyr::all_of(col_event)))
+    metadata_test <- dplyr::select(metadata_test, c(sampleID, dplyr::all_of(col_event)))
+
+    n_latent <- ncol(counts)
+
+    counts <- tibble::rownames_to_column(counts, "sampleID")
+
+
+    train_surv <- dplyr::drop_na(tibble::column_to_rownames(
+      left_join(metadata_train, counts, by = "sampleID"),
+      "sampleID"
+    ),
+    c(dplyr::all_of(col_event)))
+    print(paste0(
+      "N. ",
+      sum(!rownames(train_surv) %in% metadata_train$sampleID),
+      " train patients dropped due to missing event information"
+    ))
+
+    test_surv <- dplyr::drop_na(tibble::column_to_rownames(left_join(metadata_test, counts, by = "sampleID"), "sampleID"),
+                                c(dplyr::all_of(col_event)))
+    print(paste0(
+      "N. ",
+      sum(!rownames(test_surv) %in% metadata_test$sampleID),
+      " test patients dropped due to missing event information"
+    ))
+
+
+    stopifnot(!any(rownames(train_surv) %in% rownames(test_surv)))
+    stopifnot(!any(rownames(test_surv) %in% rownames(train_surv)))
+
+    rf_rec <-
+      recipes::recipe(dplyr::all_of(col_event) ~ . , data = train_surv)
+
+    rf_mod <-
+      parsnip::set_mode(parsnip::set_engine(parsnip::rand_forest(trees = 1000), "ranger"),
+                        "classification")
+
+
+    rf_wf <-
+      workflows::add_recipe(workflows::add_model(workflows::workflow(), rf_mod), rf_rec)
+
+
+    final_fit <- parsnip::fit(rf_wf, data = train_surv)
+
+    test_pred <-
+      dplyr::bind_cols(
+        dplyr::bind_cols(
+          stats::predict(final_fit, test_surv),
+          stats::predict(final_fit, test_surv, type = "prob")
+        ),
+        dplyr::select(test_surv, SURVIVAL)
+      )
+
+    res <-
+      dplyr::rename(
+        dplyr::select(
+          dplyr::bind_rows(
+            yardstick::roc_auc(
+              dplyr::mutate(test_pred, .pred_class = as.numeric(.pred_class)),
+              truth = dplyr::all_of(col_event),
+              .pred_class
+            ),
+            yardstick::accuracy(test_pred, truth = dplyr::all_of(col_event), .pred_class)
+          ),
+          .metric,
+          .estimate
+        ),
+        "test" = ".metric",
+        "value" =  ".estimate"
+      )
+
+    print("rand_forrestdone")
+
+    return(res)
+
+  }
+
+
+downstream_all <-
+  function(metadata,
+           counts,
+           train_ids = "",
+           test_ids = "",
+           rna_train_ids = "",
+           rna_test_ids = "",
+           pcnt = "",
+           class = "",
+           col_event = "",
+           col_time = "") {
+    cox <-
+      cox_regression_lasso(
+        metadata = metadata,
+        counts = counts,
+        train_ids = train_ids,
+        test_ids = test_ids,
+        col_event = col_event,
+        col_time = col_time
+      )
+
+    cox_long <-
+      dplyr::mutate(tibble::pivot_longer(
+        cox,
+        cols = c(c_index, ph, prop_pen),
+        names_to = "test",
+        values_to = "value"
+      ),
+      overall = "Cox")
+
+    pca <-
+      pc_res(
+        metadata = metadata,
+        counts = counts,
+        train_ids = train_ids,
+        test_ids = test_ids
+      )
+
+    pca_long <-
+      dplyr::mutate(
+        tibble::pivot_longer(
+          PCA,
+          cols = everything(),
+          names_to = "test",
+          values_to = "value"
+        ),
+        overall = "PCA"
+      )
+
+    svm <-
+      svm(
+        metadata = metadata,
+        counts = counts,
+        class = class,
+        train_ids = train_ids,
+        test_ids = test_ids,
+        rna_train_ids = rna_train_ids,
+        rna_test_ids = rna_test_ids,
+        pcnt = pcnt
+      )
+
+    smv_long <-
+      dplyr::mutate(tibble::pivot_longer(
+        SVM,
+        cols = everything(),
+        names_to = "test",
+        values_to = "value"
+      ),
+      overall = "SVM")
+
+
+    sv_plat <-
+      svm(
+        metadata = metadata,
+        counts = counts,
+        class = "rnaseq",
+        train_ids = train_ids,
+        test_ids = test_ids,
+        rna_train_ids = rna_train_ids,
+        rna_test_ids = rna_test_ids,
+        pcnt = pcnt
+      )
+
+    sv_plat_long <-
+      dplyr::mutate(tibble::pivot_longer(
+        SVM,
+        cols = everything(),
+        names_to = "test",
+        values_to = "value"
+      ),
+      overall = "SVM_plat")
+
+    rf <-
+      random_forest(
+        metadata = metadata,
+        counts = counts,
+        train_ids = train_ids,
+        test_ids = test_ids,
+        col_event = col_event
+      )
+
+    rf_long <-
+      dplyr::mutate(tibble::pivot_longer(
+        rf,
+        cols = everything(),
+        names_to = "test",
+        values_to = "value"
+      ),
+      overall = "RF")
+
+    bound <-
+      rbind(
+      cox_long,
+      pca_long,
+      svm_long,
+      sv_plat_long,
+      rf_long
+
+    )
+
+    return(bound)
 
   }
