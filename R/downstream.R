@@ -223,9 +223,6 @@ pc_obj <-
       tibble::column_to_rownames(dplyr::left_join(dplyr::select(metadata_test, "sampleID"), counts, by = "sampleID"),
                                  "sampleID")
 
-    print("here0")
-    print(train_surv[1:5,1:5])
-    print(class(train_surv))
     pca_train <- stats::prcomp(train_surv)
 
     pca_test <- stats::predict(pca_train, newdata = test_surv)
