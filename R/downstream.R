@@ -317,7 +317,7 @@ svm <- function(metadata,
   colname <- paste0('correct_', class)
   overall <- paste0("SVM_", class)
 
-  if ((pcnt == 0 | pcnt == 100) & class == "rnaseq") {
+  if ((pcnt == 0 | pcnt == 1) & class == "rnaseq") {
     x <-
       tibble("{colname}" := NA,
                  youden_j = NA)
