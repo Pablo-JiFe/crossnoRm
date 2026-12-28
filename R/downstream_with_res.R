@@ -53,6 +53,7 @@ ranked_downstream <-
     grid_chr <-
       dplyr::mutate(grid, dplyr::across(where(is.factor), as.character))
 
+    print(grid)
 
     purrr::pmap_dfr(grid_chr, function(...) {
       i <- list(...)
@@ -61,6 +62,8 @@ ranked_downstream <-
       idx <- extract_file_name(unlist(i), grid_chr = grid_chr, names = files)
 
       selected_files <- files[idx]
+
+      print(selected_files)
 
       counts_train <- arrow::read_parquet(selected_files)
 
@@ -71,7 +74,7 @@ ranked_downstream <-
       true_pcnt <- (i$pcnt - 1) / (length(train_grid) - 1)
 
       print(true_pcnt)
-      
+
       down <-
         dplyr::mutate(
           downstream_all(
@@ -85,7 +88,9 @@ ranked_downstream <-
             class = class,
             col_event = col_event,
             col_time = col_time
-          ),!!!i
+          ),
+          !!!i,
+          pcnt = true_pcnt
         )
 
 
