@@ -322,13 +322,13 @@ svm <- function(metadata,
   
   if ((pcnt == 0 | pcnt == 100) & class == "rnaseq") {
     x <-
-      data_frame("{colname}" := NA,
+      tibble("{colname}" := NA,
                  youden_j = NA)
     
     return(x)
     
   } else{
-    grid_idx <- (pcnt / 10) + 1
+
     train_id <- rna_train_ids
     test_id <- rna_test_ids
     metadata_train <-
@@ -374,7 +374,7 @@ svm <- function(metadata,
     fml <- reformulate(".", response = class)
     
     recipe <-
-      themis::step_downsample(recipes::recipe(fml, data = train), dplyr::all_of(class))
+      recipes::recipe(fml, data = train)
     
     svm_mod <-
       parsnip::set_engine(
@@ -407,23 +407,27 @@ svm <- function(metadata,
     final_wf <- tune::finalize_workflow(svm_wflow, best_params)
     final_fit <- parsnip::fit(final_wf, data = train)
     
-    x <-
-      mutate(
-        parsnip::augment(final_fit, test),
-        corr = .pred_class == .data[[class]],
-        .pred_class = as.numeric(.pred_class)
-      )
+    test_augmented <- parsnip::augment(final_fit, test)
+    
+    print(test_augmented)
+    
+    x <- dplyr::mutate(
+      test_augmented,
+      corr = .pred_class == .data[[class]],
+      .pred_class = as.numeric(.pred_class)
+    )
+    
     
     sensit <-
       yardstick::sens(
-        parsnip::augment(final_fit, test),
+        test_augmented,
         truth = dplyr::all_of(class),
         estimate = .pred_class
       )
     
     specif <-
       yardstick::spec(
-        parsnip::augment(final_fit, test),
+        test_augmented,
         truth = dplyr::all_of(class),
         estimate = .pred_class
       )
@@ -619,7 +623,7 @@ downstream_all <-
     
 
         
-    smv_long <-
+    svm_long <-
       dplyr::mutate(tidyr::pivot_longer(
         svm,
         cols = everything(),
@@ -664,6 +668,8 @@ downstream_all <-
         rf,
       overall = "RF")
     
+    print("All analysis compelted")
+    
     bound <-
       rbind(
         cox_long,
@@ -677,3 +683,5 @@ downstream_all <-
     return(bound)
     
   }
+
+
