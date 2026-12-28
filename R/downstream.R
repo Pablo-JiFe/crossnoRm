@@ -457,8 +457,8 @@ random_forest <-
     stopifnot(is.character(col_event))
     stopifnot(all(sapply(counts, is.numeric)))
 
-    if (col_event == "" | col_time == "") {
-      stop("Name of event and time column must be provided at col_event and col_time")
+    if (col_event == "") {
+      stop("Name of event column must be provided at col_event")
     }
 
     print("rand_forrest")
