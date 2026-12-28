@@ -313,7 +313,7 @@ norm_both_grid <-
         microarray_test = microarray_test,
         save = save,
         directory = directory,
-        add_id = pcnt
+        add_id = i
       )
     })
   }
