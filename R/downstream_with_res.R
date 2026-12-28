@@ -1,26 +1,36 @@
+library(crossnoRm)
+library(arrow)
+library(dplyr)
+library(tidyr)
+library(tibble)
+library(purrr)
+library(ggplot2)
+
+
 extract_file_name <- function(tokens, grid_chr, names) {
-
+  
   obj_search <- stringr::str_flatten(paste0(tokens, sep = "|"))
-
+  
   obj_search <- substr(start = 1, stop = stringr::str_length(obj_search) - 1, obj_search)
-
+  
   obj_no_search <- setdiff(unlist(grid_chr), tokens)
-
+  
   obj_no_search <- stringr::str_flatten(paste0(obj_no_search, sep = "|"))
-
+  
   obj_no_search <- substr(start = 1, stop = stringr::str_length(obj_no_search) - 1, obj_no_search)
-
+  
   obj_no_search <- paste0(
     "^(?!.*(?:",
     obj_no_search,
     ")).*$"
   )
-
-  return(stringr::str_subset(stringr::str_subset(names, stringr::regex(obj_no_search, ignore_case = TRUE)) , stringr::regex(obj_search , ignore_case = TRUE)))
+  
+  return(stringr::str_subset(stringr::str_subset(names, stringr::regex(obj_no_search, ignore_case = TRUE)) , stringr::regex(obj_search , ignore_case = TRUE))) 
 }
 
 
-#' @export
+
+
 ranked_downstream <-
   function(metadata,
            files = FALSE,
@@ -39,37 +49,39 @@ ranked_downstream <-
     } else if (is.null(files) & !is.null(file_names)) {
       stop("Files is false change files = TRUE")
     }
-
+    
     files <- file.path(sub("/+$", "", files_dir), file_names)
-
+    
     names(files) <- files
-
+    
     pcnt_grid <- seq_along(train_grid)
-
+    
     grid <- expand.grid(  AE = "BVAE",
                           act = c("GELU", "RELU"),
                           norm = c("qn", "npn"), pcnt = pcnt_grid)
-
-    grid_chr <-
+    
+    grid_chr <- 
       dplyr::mutate(grid, dplyr::across(where(is.factor), as.character))
-
-
+    
+    
     purrr::pmap_dfr(grid_chr, function(...) {
       i <- list(...)
       unlist_i <- unlist(i)
-
+      
       idx <- extract_file_name(unlist(i), grid_chr = grid_chr, names = files)
-
+      
       selected_files <- files[idx]
-
+      
       counts_train <- arrow::read_parquet(selected_files)
-
+      
       if(length(counts_train$sampleID) > 0){
         counts_train <-  tibble::column_to_rownames(counts_train, "sampleID")
       }
-
+      
       true_pcnt <- (i$pcnt - 1) / (length(train_grid) - 1)
-
+      
+      print(true_pcnt)
+      
       down <-
         dplyr::mutate(
           downstream_all(
@@ -85,10 +97,10 @@ ranked_downstream <-
             col_time = col_time
           ),!!!i
         )
-
-
+      
+      
       group_cols <- c(names(i), "test")
-
+      
       down_ph_filtered <- dplyr::filter(down, .data$test == "ph", .data$pcnt %in% c(0, 1))
       down_ph_grouped <- dplyr::group_by(down_ph_filtered, dplyr::pick(dplyr::all_of(group_cols)))
       down_ph <- dplyr::summarise(
@@ -97,7 +109,7 @@ ranked_downstream <-
         calc = "sum",
         .groups = "drop"
       )
-
+      
       metric_tests <- c(
         "c_index",
         "accuracy",
@@ -106,7 +118,7 @@ ranked_downstream <-
         "n_sig_pc_tr",
         "roc_auc"
       )
-
+      
       down_metrics_filtered <- dplyr::filter(down, .data$pcnt %in% c(0, 1), .data$test %in% metric_tests)
       down_metrics_grouped <- dplyr::group_by(down_metrics_filtered, dplyr::pick(dplyr::all_of(group_cols)))
       down_metrics <- dplyr::summarise(
@@ -115,8 +127,8 @@ ranked_downstream <-
         calc = "median",
         .groups = "drop"
       )
-
+      
       dplyr::bind_rows(down_metrics, down_ph)
-
+    
     })
   }
