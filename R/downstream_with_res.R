@@ -70,6 +70,8 @@ ranked_downstream <-
 
       true_pcnt <- (i$pcnt - 1) / (length(train_grid) - 1)
 
+      print(true_pcnt)
+      
       down <-
         dplyr::mutate(
           downstream_all(
