@@ -52,6 +52,7 @@ cox_regression_lasso <-
     metadata_train <- metadata_split$metadata_train
     metadata_test <- metadata_split$metadata_test
     
+
     print("Cox_regressiom")
     
     
@@ -211,17 +212,20 @@ pc_obj <-
     metadata_train <- metadata_split$metadata_train
     metadata_test <- metadata_split$metadata_test
     
+
     counts <- tibble::rownames_to_column(counts, "sampleID")
     
     train_surv <-
-      tibble::column_to_rownames(dplyr::left_join(metadata_train, counts, by = "sampleID"),
+      tibble::column_to_rownames(dplyr::left_join(dplyr::select(metadata_train, "sampleID"), counts, by = "sampleID"),
                                  "sampleID")
     
     test_surv <-
-      tibble::column_to_rownames(dplyr::left_join(metadata_test, counts, by = "sampleID"),
+      tibble::column_to_rownames(dplyr::left_join(dplyr::select(metadata_test, "sampleID"), counts, by = "sampleID"),
                                  "sampleID")
     
-    
+    print("here0")
+    print(train_surv[1:5,1:5])
+    print(class(train_surv))
     pca_train <- stats::prcomp(train_surv)
     
     pca_test <- stats::predict(pca_train, newdata = test_surv)
@@ -244,7 +248,7 @@ pc_res <-
            test_ids = "") {
     print("PCA")
     
-    pca_obj <- pc_obj(metadata, counts)
+    pca_obj <- pc_obj(metadata = metadata, counts = counts, train_ids = train_ids, test_ids = test_ids)
     
     pca_train <- pca_obj$pca_train
     pca_test <- pca_obj$pca_test
@@ -260,16 +264,16 @@ pc_res <-
       (pca_train$sdev^2) / total_var_train
     
     cum_percent <- cumsum(var_explained) * 100
-    
+
     var_explained_test <-
       apply(pca_test, 2, var) / total_var_test
-    
+
     cum_percent_test <- cumsum(var_explained_test) * 100
-    
+
     pc50_tr <- which(cum_percent >= 50)[1]
     pc50_test <- which(cum_percent_test >= 50)[1]
-    
-    if (is.na(pc50_tr))
+
+  if (is.na(pc50_tr))
       pc50_tr <- NA_integer_
     if (is.na(pc50_test))
       pc50_test <- NA_integer_
@@ -316,11 +320,10 @@ svm <- function(metadata,
   colname <- paste0('correct_', class)
   overall <- paste0("SVM_", class)
   
-  if (pcnt == 0 | pcnt == 100) {
+  if ((pcnt == 0 | pcnt == 100) & class == "rnaseq") {
     x <-
-      data_frame("{colname}" := NaN,
-                 youden_j = NaN,
-                 overall = overall)
+      data_frame("{colname}" := NA,
+                 youden_j = NA)
     
     return(x)
     
@@ -396,7 +399,7 @@ svm <- function(metadata,
         param_info = svm_set,
         initial = 5,
         iter = 10,
-        metrics = yardstick::metric_set(roc_auc),
+        metrics = yardstick::metric_set(yardstick::roc_auc),
         control = tune::control_bayes(no_improve = 5, verbose = TRUE)
       )
     
@@ -427,10 +430,11 @@ svm <- function(metadata,
     
     youden_j <- (sensit$.estimate + specif$.estimate) - 1
     
+    print("SVM done")
+    
     dplyr::rename(
       dplyr::mutate(
         dplyr::summarise(x, correct = mean(corr)),
-        overall = overall,
         youden_j = youden_j
       ),
       "{colname}" := correct
@@ -457,6 +461,7 @@ random_forest <-
     
     print("rand_forrest")
     
+    metadata[[col_event]] <- factor(metadata[[col_event]])
     
     metadata_split <-
       metadata_train_test(metadata = metadata,
@@ -483,7 +488,7 @@ random_forest <-
     c(dplyr::all_of(col_event)))
     print(paste0(
       "N. ",
-      sum(!rownames(train_surv) %in% metadata_train$sampleID),
+      sum(!metadata_train$sampleID %in% rownames(train_surv)),
       " train patients dropped due to missing event information"
     ))
     
@@ -491,7 +496,7 @@ random_forest <-
                                 c(dplyr::all_of(col_event)))
     print(paste0(
       "N. ",
-      sum(!rownames(test_surv) %in% metadata_test$sampleID),
+      sum(!metadata_test$sampleID %in% rownames(test_surv)),
       " test patients dropped due to missing event information"
     ))
     
@@ -499,8 +504,12 @@ random_forest <-
     stopifnot(!any(rownames(train_surv) %in% rownames(test_surv)))
     stopifnot(!any(rownames(test_surv) %in% rownames(train_surv)))
     
+    form_pre <- paste0(dplyr::all_of(col_event), "~ .")
+    
+    form <- stats::as.formula(form_pre)
+
     rf_rec <-
-      recipes::recipe(dplyr::all_of(col_event) ~ . , data = train_surv)
+      recipes::recipe(form , data = train_surv)
     
     rf_mod <-
       parsnip::set_mode(parsnip::set_engine(parsnip::rand_forest(trees = 1000), "ranger"),
@@ -588,14 +597,14 @@ downstream_all <-
     pca_long <-
       dplyr::mutate(
         tidyr::pivot_longer(
-          PCA,
+          pca,
           cols = everything(),
           names_to = "test",
           values_to = "value"
         ),
         overall = "PCA"
       )
-    
+
     svm <-
       svm(
         metadata = metadata,
@@ -608,16 +617,18 @@ downstream_all <-
         pcnt = pcnt
       )
     
+
+        
     smv_long <-
       dplyr::mutate(tidyr::pivot_longer(
-        SVM,
+        svm,
         cols = everything(),
         names_to = "test",
         values_to = "value"
       ),
       overall = "SVM")
     
-    
+
     sv_plat <-
       svm(
         metadata = metadata,
@@ -632,7 +643,7 @@ downstream_all <-
     
     sv_plat_long <-
       dplyr::mutate(tidyr::pivot_longer(
-        SVM,
+        sv_plat,
         cols = everything(),
         names_to = "test",
         values_to = "value"
@@ -649,12 +660,8 @@ downstream_all <-
       )
     
     rf_long <-
-      dplyr::mutate(tidyr::pivot_longer(
+      dplyr::mutate(
         rf,
-        cols = everything(),
-        names_to = "test",
-        values_to = "value"
-      ),
       overall = "RF")
     
     bound <-
