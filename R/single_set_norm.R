@@ -1,6 +1,18 @@
 # Normalization functions for when normalizing single sets
 
-
+#' Quantile normalize a single data frame
+#'
+#' Recieves a data frame with variables in rows, samples sin columns
+#' and gene names as rownames.
+#'
+#' This function transforms via quantile normalization a counts data frame
+#' without using a reference frame
+#'
+#' It mostly relies on preprocessCore::normalize.qyuantiles function.
+#'
+#'
+#' @param data Data frame to normalize
+#' @return A quantile normalized matrix
 #' @export
 single_qn <-
   function(data) {
@@ -28,7 +40,18 @@ single_qn <-
 
 
 
-
+#' Nonparametric normalization of a single data frame
+#'
+#' Recieves a data frame with variables in rows, samples sin columns
+#' and gene names as rownames.
+#'
+#' This function transforms via non parametric normalization a counts data frame
+#'
+#' It mostly relies on huge::huge.npn function.
+#'
+#'
+#' @param data Data frame to normalize
+#' @return A nonparametric normalized matrix
 #' @export
 npn_single <-
   function(data) {
@@ -53,7 +76,18 @@ npn_single <-
   }
 
 
-
+#' Does nothing to a single data frame
+#'
+#' Recieves a data frame with variables in rows, samples sin columns
+#' and gene names as rownames.
+#'
+#' This function makes sure the object is a purely numeric data frame
+#' and returns the same object
+#'
+#'
+#'
+#' @param data Data frame to leave
+#' @return The same data frmae
 #' @export
 leave_single <-
   function(data) {
@@ -69,7 +103,20 @@ leave_single <-
 
   }
 
-
+#' Z score function
+#'
+#' Recieves a data frame with variables in rows, samples sin columns
+#' and gene names as rownames.
+#' Obtains means and standard deviation of each gene. And z scores by
+#' substracting each gene value to its mean and dividing over standard deviation.
+#'
+#' A value of 1e-10 is added to the standard deviation to avoid errors for
+#' values equal to
+#'
+#'
+#'
+#' @param obj Data frame to z score
+#' @return Z scored data frame
 #' @export
 z_score <-
   function(obj) {
@@ -96,7 +143,17 @@ z_score <-
   }
 
 
-
+#' Z score to a single data frame
+#'
+#' Recieves a data frame with variables in rows, samples sin columns
+#' and gene names as rownames.
+#'
+#' This function utilizes z_score to z score a single data frame
+#'
+#'
+#'
+#' @param data Data frame to leave
+#' @return Z scored data frame
 #' @export
 z_score_single <-
   function(data) {

@@ -1,6 +1,15 @@
 # Normalization functions for when normalizing double sets
 
-
+#' Concatenate 2 independent data sets
+#'
+#' Receives 2 data frames with variables in rows, samples sin columns
+#' and gene names as rownames.
+#'
+#' This function joins via compatible gene names 2 data frames
+#'
+#' @param rna Rna seq data frame
+#' @param microarray Microarray data frame
+#' @return A single data frame
 #' @export
 conc_sets <-
   function(rna, microarray) {
@@ -35,7 +44,28 @@ conc_sets <-
     return(conc)
   }
 
-
+#' Quantile normalize 2 or 3 sets
+#'
+#' Receives 2 data frames with variables in rows, samples sin columns
+#' and gene names as rownames. Recieves 3 when also including microarray test
+#'
+#' This function via preprocessCore::normalize.quantiles.use.target, quantile
+#' normalizes the RNA seq data set using a reference set obtained from the
+#' microarray train set via preprocessCore::normalize.quantiles.determine.target.
+#'
+#' Microarray data are not modified
+#'
+#' After normalizing RNAseq data it concatenates it with train microarray
+#' when training and with test microarray when testing.
+#'
+#' @param rna Rna seq data frame. Either train or test sets
+#' @param microarray Microarray train data frame
+#' @param test FALSE when rna is a train rna set, TRUE when rna is a test rna set
+#' @param microarray Data frame corresponding to microarray test set. NULL when
+#'  no microarray test set is available
+#' @return A single data frame. When test = FALSE a data frame with qn rna data
+#' and non modified microarray data. When test = TRUE a qn rna data frame either
+#'  with or without the test microarray data
 #' @export
 double_qn <-
   function(rna,
@@ -101,7 +131,7 @@ double_qn <-
           ),
           "gene_name"
         )
-    } else if (test & is.null(microarray_test)) {
+    } else if (test & (is.null(microarray_test) | !any(microarray_test))) {
       qn_normalized <- as.data.frame(QN_rna_matrix)
     }  else if (test &
                 any(!!microarray_test) && nrow(microarray_test) > 0) {
@@ -112,7 +142,27 @@ double_qn <-
     return(qn_normalized)
   }
 
-
+#' Training Distribution Matching 2 or 3 sets
+#'
+#' Receives 2 data frames with variables in rows, samples sin columns
+#' and gene names as rownames. Recieves 3 when also including microarray test
+#'
+#' This function TDM normalizes via TDM::tdm_transform, the RNA seq data set using a
+#' reference set obtained from the microarray train set.
+#'
+#' Microarray data are not modified
+#'
+#' After normalizing RNAseq data it concatenates it with train microarray
+#' when training and with test microarray when testing.
+#'
+#' @param rna Rna seq data frame. Either train or test sets
+#' @param microarray Microarray train data frame
+#' @param test FALSE when rna is a train rna set, TRUE when rna is a test rna set
+#' @param microarray Data frame corresponding to microarray test set. NULL when
+#'  no microarray test set is available
+#' @return A single data frame. When test = FALSE a data frame with qn rna data
+#' and non modified microarray data. When test = TRUE a qn rna data frame either
+#'  with or without the test microarray data
 #' @export
 tdm_double <-
   function(rna,
@@ -169,7 +219,7 @@ tdm_double <-
         tibble::column_to_rownames(as.data.frame(dplyr::left_join(
           as.data.frame(microarray), tdm_obj, by = "gene"
         )), "gene")
-    } else if (test & is.null(microarray_test)) {
+    } else if (test & (is.null(microarray_test) | !any(microarray_test))) {
       tdm_comp <-  tibble::column_to_rownames(as.data.frame(tdm_obj), "gene")
 
     } else if (test &
@@ -182,7 +232,24 @@ tdm_double <-
     return(tdm_comp)
   }
 
-
+#' Nonparanormal normalization for 2 or 3 sets
+#'
+#' Receives 2 data frames with variables in rows, samples sin columns
+#' and gene names as rownames. Recieves 3 when also including microarray test
+#'
+#' This function NPN normalizes the RNA seq and microarray data independently.
+#'
+#' After normalizing RNAseq data it concatenates it with the normalized train microarray
+#' when training and with normalized test microarray when testing.
+#'
+#' @param rna Rna seq data frame. Either train or test sets
+#' @param microarray Microarray train data frame
+#' @param test FALSE when rna is a train rna set, TRUE when rna is a test rna set
+#' @param microarray Data frame corresponding to microarray test set. NULL when
+#'  no microarray test set is available
+#' @return A single data frame. When test = FALSE a data frame with qn rna data
+#' and non modified microarray data. When test = TRUE a qn rna data frame either
+#'  with or without the test microarray data
 #' @export
 npn_double <-
   function(rna,
@@ -213,7 +280,7 @@ npn_double <-
     if (!test) {
       npn_microarray <- as.data.frame(npn_single(microarray))
       npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
-    } else if (test & is.null(microarray_test)) {
+    } else if (test & (is.null(microarray_test) | !any(microarray_test))) {
       npn <- npn_rna
     } else if (test &
                any(!!microarray_test) && nrow(microarray_test) > 0) {
@@ -225,7 +292,24 @@ npn_double <-
     return(npn)
   }
 
-
+#' Z score normalization for 2 or 3 sets
+#'
+#' Receives 2 data frames with variables in rows, samples sin columns
+#' and gene names as rownames. Recieves 3 when also including microarray test
+#'
+#' This function z score normalizes the RNA seq and microarray data independently.
+#'
+#' After normalizing RNAseq data it concatenates it with the normalized train microarray
+#' when training and with normalized test microarray when testing.
+#'
+#' @param rna Rna seq data frame. Either train or test sets
+#' @param microarray Microarray train data frame
+#' @param test FALSE when rna is a train rna set, TRUE when rna is a test rna set
+#' @param microarray Data frame corresponding to microarray test set. NULL when
+#'  no microarray test set is available
+#' @return A single data frame. When test = FALSE a data frame with qn rna data
+#' and non modified microarray data. When test = TRUE a qn rna data frame either
+#'  with or without the test microarray data
 #' @export
 z_score_double <-
   function(rna,
@@ -256,7 +340,7 @@ z_score_double <-
     if (!test) {
       z_microarray <- as.data.frame(z_score(microarray))
       conc <- conc_sets(z_rna, z_microarray)
-    } else if (test & is.null(microarray_test)) {
+    } else if (test & (is.null(microarray_test) | !any(microarray_test))) {
       conc <- z_rna
     } else if (test &
                any(!!microarray_test) && nrow(microarray_test) > 0) {

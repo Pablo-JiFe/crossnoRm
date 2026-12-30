@@ -22,8 +22,8 @@ dist_comp <-
       curr_te_id <- test_grid[[e]]
 
       if(length(curr_tr_id) == 0 | (length(curr_tr_id) == length(train_grid[[length(train_grid)]]))){
-        return(NULL)
         print("0 or 100%, skipping")
+        return(NULL)
       }
 
       microarray_train <- microarray_ref[, !colnames(microarray_ref) %in% c(curr_tr_id, curr_te_id)]
