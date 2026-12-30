@@ -99,6 +99,70 @@ ranked_downstream <-
 
       })
 
-    return(down)
+
+    down_lim <- dplyr::filter(down, pcnt %in% c(0, 1))
+
+    down_rest <- dplyr::filter(down, !pcnt %in% c(0, 1))
+
+    down_rest_for_score <- dplyr::filter(down_rest, !overall == "SVM_plat")
+
+    down_rest_for_pen <- dplyr::filter(down_rest, overall == "SVM_plat")
+
+
+    down_rest_for_score_sum <- dplyr::ungroup(dplyr::summarize(
+      dplyr::group_by(down_rest_for_score, test, dplyr::pick(setdiff(
+        colnames(grid), "pcnt"
+      ))),
+      mean_v = mean(value),
+      sum_val = sum(value > 0.05)
+    ))
+
+    down_ranked <-
+      dplyr::select(
+        dplyr::mutate(
+          dplyr::group_by(down_rest_for_score_sum, test)
+          ,
+          rank_val = rank(mean_v),
+          rank_ph = rank(sum_val),
+          rank_tot = ifelse(test == "ph", rank_ph, rank_val)
+        ),
+        -c(rank_val, rank_ph, sum_val)
+      )
+
+    pen <-
+      dplyr::select(dplyr::rename(
+        dplyr::filter(dplyr::ungroup(
+          dplyr::summarize(
+            dplyr::mutate(
+              dplyr::group_by(down_rest_for_pen, test, dplyr::pick(setdiff(
+                colnames(grid), "pcnt"
+              ))),
+              pen = (1 - value)^2
+            ),
+            penal =  median(pen, na.rm = TRUE)
+          )
+        ), test %in% "youden_j"),
+        sum_rank = penal
+      ), -test)
+
+
+    non_pen_rank <-
+      dplyr::summarise(dplyr::group_by(down_ranked, dplyr::pick(setdiff(
+        colnames(grid), "pcnt"
+      ))),
+      sum_rank = sum(rank_tot))
+
+
+
+    penalized_score <-
+      dplyr::summarise(dplyr::group_by(dplyr::ungroup(dplyr::bind_rows(non_pen_rank, pen)), dplyr::pick(setdiff(
+        colnames(grid), "pcnt"
+      ))),
+      pen_sc = prod(sum_rank))
+
+
+    final_list <- list(comp_res = down, non_pen_score = non_pen_rank, penalty = pen, penalized_score = penalized_score)
+
+    return(final_list)
 
   }
