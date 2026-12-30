@@ -218,25 +218,25 @@ norm_test <-
         rna = rna_norm,
         microarray = microarray_ref,
         test = TRUE,
-        microarray_test = FALSE
+        microarray_test = NULL
       )
       tdm      <- tdm_double(
         rna = rna_raw,
         microarray = microarray_ref,
         test = TRUE,
-        microarray_test = FALSE
+        microarray_test = NULL
       )
       npn_norm <- npn_double(
         rna = rna_norm,
         microarray = microarray_ref,
         test = TRUE,
-        microarray_test = FALSE
+        microarray_test = NULL
       )
       z_norm   <- z_score_double(
         rna = rna_norm,
         microarray = microarray_ref,
         test = TRUE,
-        microarray_test = FALSE
+        microarray_test = NULL
       )
       no_norm  <- leave_single(rna_norm)
 
