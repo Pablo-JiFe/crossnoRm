@@ -1,681 +1,269 @@
-metadata_train_test <-
-  function(metadata, train_ids, test_ids) {
-    stopifnot(any(colnames(metadata) %in% "sampleID"))
+# Normalization functions for when normalizing double sets
 
-    if (!is.null(train_ids) & !is.null(test_ids)) {
-      metadata_train <-
-        filter(metadata, sampleID %in% train_ids)
-
-      metadata_test <-
-        filter(metadata, sampleID %in% test_ids)
-    } else if (is.null(train_ids) & !is.null(test_ids)) {
-      metadata_test <-
-        filter(metadata, sampleID %in% test_ids)
-
-      metadata_train <-
-        filter(metadata, !sampleID %in% metadata_test$sampleID)
-    } else if (!is.null(train_ids) & is.null(test_ids)) {
-      metadata_train <-
-        filter(metadata, sampleID %in% train_ids)
-
-      metadata_test <-
-        filter(metadata, !sampleID %in% metadata_train$sampleID)
-    }
-
-    return(list(metadata_train = metadata_train, metadata_test = metadata_test))
-
-  }
 
 #' @export
-cox_regression_lasso <-
-  function(metadata,
-           counts,
-           train_ids = NULL,
-           test_ids = NULL,
-           col_event = "",
-           col_time = "") {
-    stopifnot(is.character(col_event) & is.character(col_time))
-    stopifnot(all(sapply(counts, is.numeric)))
+conc_sets <-
+  function(rna, microarray) {
+    stopifnot((is.data.frame(rna) |
+                 tibble::is_tibble(rna)) &
+                (is.data.frame(microarray) |
+                   tibble::is_tibble(microarray)))
 
-    if (col_event == "" | col_time == "") {
-      stop("Name of event and time column must be provided at col_event and col_time")
+    stopifnot((all(sapply(rna, is.numeric))) |
+                (all(sapply(
+                  microarray, is.numeric
+                ))))
+
+    stopifnot(!any(is.na(rna)))
+    stopifnot(!any(is.na(microarray)))
+
+    if (any(colnames(rna) %in% colnames(microarray))) {
+      stop("Some patients are shared between RNA and microarray sets")
+    } else {
+      print("Different RNA and Microarray patients")
+    }
+
+    conc <- tibble::column_to_rownames(
+      dplyr::left_join(
+        tibble::rownames_to_column(microarray, "gene"),
+        tibble::rownames_to_column(rna, "gene"),
+        by = "gene"
+      ),
+      "gene"
+    )
+
+    return(conc)
+  }
+
+
+#' @export
+double_qn <-
+  function(rna,
+           microarray,
+           test = FALSE,
+           microarray_test = NULL) {
+    stopifnot(
+      (is.data.frame(rna) || tibble::is_tibble(rna)) &&
+        (is.data.frame(microarray) ||
+           tibble::is_tibble(microarray)),
+      all(vapply(rna, is.numeric, logical(1))),
+      all(vapply(microarray, is.numeric, logical(1))),!anyNA(rna),!anyNA(microarray)
+    )
+
+    if (any(colnames(rna) %in% colnames(microarray))) {
+      stop("Some patients are shared between RNA and microarray sets")
+    } else {
+      message("Different RNA and Microarray patients")
     }
 
 
-    metadata[[col_time]] <- as.numeric(metadata[[col_time]])
+    rna_matrix <- as.matrix(rna)
+    microarray_matrix <- as.matrix(microarray)
+    storage.mode(rna_matrix) <- "double"
+    storage.mode(microarray_matrix) <- "double"
 
-    metadata_split <-
-      metadata_train_test(metadata = metadata,
-                          train_ids = train_ids,
-                          test_ids = test_ids)
+    common_genes <- rownames(microarray_matrix)
+    stopifnot(!is.null(common_genes), !is.null(rownames(rna_matrix)))
 
-    metadata_train <- metadata_split$metadata_train
-    metadata_test <- metadata_split$metadata_test
+    if (!identical(rownames(rna_matrix), common_genes)) {
+      idx <- match(common_genes, rownames(rna_matrix))
+      stopifnot(!anyNA(idx))
+      rna_matrix <- rna_matrix[idx, , drop = FALSE]
+    } else {
+      message("Genes in same order")
+    }
 
+    stopifnot(
+      is.matrix(rna_matrix),
+      storage.mode(rna_matrix) == "double",
+      is.matrix(microarray_matrix),
+      storage.mode(microarray_matrix) == "double",!anyNA(rna_matrix),
+      !anyNA(microarray_matrix)
+    )
 
-    print("Cox_regressiom")
+    stopifnot(nrow(microarray_matrix) == nrow(rna_matrix))
 
+    stopifnot(all(rownames(microarray_matrix) == rownames(rna_matrix)))
 
-    metadata_train <- dplyr::select(metadata_train, c(
-      sampleID,
-      dplyr::all_of(col_event),
-      dplyr::all_of(col_time)
-    ))
-    metadata_test <- dplyr::select(metadata_test, c(
-      sampleID,
-      dplyr::all_of(col_event),
-      dplyr::all_of(col_time)
-    ))
+    target_vec <- preprocessCore::normalize.quantiles.determine.target(x = microarray_matrix)
+    storage.mode(target_vec) <- "double"
 
-    n_latent <- ncol(counts)
+    QN_rna_matrix <- preprocessCore::normalize.quantiles.use.target(x = rna_matrix, target = target_vec, copy = TRUE)
+    dimnames(QN_rna_matrix) <- dimnames(rna_matrix)
 
-    counts <- tibble::rownames_to_column(counts, "sampleID")
-
-    train_surv <-
-      tidyr::drop_na(
+    if (!test) {
+      qn_normalized <-
         tibble::column_to_rownames(
-          left_join(metadata_train, counts, by = "sampleID"),
-          "sampleID"
-        ),
-        c(dplyr::all_of(col_event), dplyr::all_of(col_time))
-      )
-
-    train_surv <- train_surv[train_surv[[col_time]] > 0, ]
-
-    print(
-      paste0(
-        "N. ",
-        sum(!metadata_train$sampleID %in% rownames(train_surv)),
-        " train patients dropped due to missing event and/or time information"
-      )
-    )
-    train_surv$surv_obj <- survival::Surv(time = train_surv[[col_time]], event = train_surv[[col_event]])
-
-    test_surv <-
-      tidyr::drop_na(
-        tibble::column_to_rownames(left_join(metadata_test, counts, by = "sampleID"), "sampleID"),
-        c(dplyr::all_of(col_event), dplyr::all_of(col_time))
-      )
-
-    test_surv <- test_surv[test_surv[[col_time]] > 0, ]
-
-
-    print(
-      paste0(
-        "N. ",
-        sum(!metadata_test$sampleID %in% rownames(test_surv)),
-        " test patients dropped due to missing event and/or time information"
-      )
-    )
-    test_surv$surv_obj <- survival::Surv(time = test_surv[[col_time]], event = test_surv[[col_event]])
-
-    stopifnot(!any(rownames(train_surv) %in% rownames(test_surv)))
-    stopifnot(!any(rownames(test_surv) %in% rownames(train_surv)))
-
-
-    lr_rec <-
-      recipes::update_role(
-        recipes::recipe(surv_obj ~ . , data = train_surv),
-        dplyr::all_of(col_event),
-        dplyr::all_of(col_time),
-        new_role = "Result"
-      )
-
-    requireNamespace("censored", quietly = TRUE)
-
-    lr_mod <-
-      parsnip::set_engine(
-        parsnip::proportional_hazards(mixture = tune::tune(), penalty = tune::tune()),
-        "glmnet",
-        cox.ties = "breslow"
-      )
-
-    lr_wf <-
-      workflows::add_recipe(workflows::add_model(workflows::workflow() , lr_mod), lr_rec)
-
-    folds <- rsample::vfold_cv(train_surv, v = 10, strata = all_of(col_event))
-
-    grid <- dials::grid_regular(dials::penalty(range = c(-4, 1)),
-                                dials::mixture(range = c(0, 1)),
-                                levels = 10)
-
-    res_ml <- tune::tune_grid(
-      lr_wf,
-      resamples = folds,
-      grid = grid,
-      metrics = yardstick::metric_set(yardstick::concordance_survival),
-      control = tune::control_grid(save_pred = TRUE)
-    )
-
-    best_params <- tune::select_best(res_ml, metric = "concordance_survival")
-
-    final_wf <- tune::finalize_workflow(lr_wf, best_params)
-
-    final_fit <- parsnip::fit(final_wf, data = train_surv)
-
-    coef_tbl <-
-      dplyr::arrange(dplyr::filter(generics::tidy(final_fit), estimate != 0),
-                     dplyr::desc(abs(estimate)))
-
-    if (nrow(coef_tbl) == 0) {
-      data.frame(c_index = 0,
-                 ph = 0,
-                 prop_pen = 0)
-    } else{
-      st_pred <- stats::predict(final_fit, new_data = test_surv, type = "linear_pred")
-
-      c_results <- survival::concordance(surv_obj ~ st_pred$.pred_linear_pred,
-                                         data = test_surv,
-                                         reverse = TRUE)
-
-
-      prepped_recipe <- workflows::extract_recipe(final_fit)
-      processed_train <- recipes::bake(prepped_recipe, new_data = train_surv)
-
-      active_genes <-
-        dplyr::pull(dplyr::filter(coef_tbl, term != "penalty"), term)
-
-
-      diag_formula <- as.formula(paste("surv_obj ~", paste(active_genes, collapse = " + ")))
-
-      diag_model <- survival::coxph(diag_formula, data = processed_train)
-
-      ph_test <- survival::cox.zph(diag_model)
-
-      print("Cox regression done")
-
-      data.frame(
-        c_index = c_results$concordance,
-        ph = min(ph_test$table[, colnames(ph_test$table) == "p"]),
-        prop_pen = length(active_genes) / n_latent
-      )
-
-    }
-  }
-
-#' @export
-pc_obj <-
-  function(metadata,
-           counts,
-           train_ids = "",
-           test_ids = "") {
-    stopifnot(all(sapply(counts, is.numeric)))
-
-
-    metadata_split <-
-      metadata_train_test(metadata = metadata,
-                          train_ids = train_ids,
-                          test_ids = test_ids)
-
-    metadata_train <- metadata_split$metadata_train
-    metadata_test <- metadata_split$metadata_test
-
-
-    counts <- tibble::rownames_to_column(counts, "sampleID")
-
-    train_surv <-
-      tibble::column_to_rownames(dplyr::left_join(dplyr::select(metadata_train, "sampleID"), counts, by = "sampleID"),
-                                 "sampleID")
-
-    test_surv <-
-      tibble::column_to_rownames(dplyr::left_join(dplyr::select(metadata_test, "sampleID"), counts, by = "sampleID"),
-                                 "sampleID")
-
-    pca_train <- stats::prcomp(train_surv)
-
-    pca_test <- stats::predict(pca_train, newdata = test_surv)
-
-    return(
-      list(
-        pca_train = pca_train,
-        pca_test = pca_test,
-        train_surv = train_surv,
-        test_surv = test_surv
-      )
-    )
-
-  }
-#' @export
-pc_res <-
-  function(metadata,
-           counts,
-           train_ids = "",
-           test_ids = "") {
-    print("PCA")
-
-    pca_obj <- pc_obj(metadata = metadata, counts = counts, train_ids = train_ids, test_ids = test_ids)
-
-    pca_train <- pca_obj$pca_train
-    pca_test <- pca_obj$pca_test
-    train_surv <- pca_obj$train_surv
-    test_surv <- pca_obj$test_surv
-
-    sig_pca_train <- sigPCA::sigPCA(train_surv)
-
-    total_var_train <- sum(apply(train_surv, 2, var))
-    total_var_test <- sum(apply(test_surv, 2, var))
-
-    var_explained <-
-      (pca_train$sdev^2) / total_var_train
-
-    cum_percent <- cumsum(var_explained) * 100
-
-    var_explained_test <-
-      apply(pca_test, 2, var) / total_var_test
-
-    cum_percent_test <- cumsum(var_explained_test) * 100
-
-    pc50_tr <- which(cum_percent >= 50)[1]
-    pc50_test <- which(cum_percent_test >= 50)[1]
-
-    if (is.na(pc50_tr))
-      pc50_tr <- NA_integer_
-    if (is.na(pc50_test))
-      pc50_test <- NA_integer_
-
-    print("PCAdone")
-
-    data.frame(
-      n_sig_pc_tr = length(sig_pca_train$significant_components),
-
-      cumVar_PC1_train = cum_percent[1],
-      cumVar_PC1PC2_train = cum_percent[2],
-
-      cumVar_PC1_test = var_explained_test[1] * 100,
-      cumVar_PC1PC2_test = sum(var_explained_test[1:2]) * 100,
-
-      pc50_tr = pc50_tr,
-      pc50_test = pc50_test
-    )
-
-  }
-
-#' @export
-svm <- function(metadata,
-                counts,
-                class = "",
-                train_ids = "",
-                test_ids = "",
-                rna_train_ids = "",
-                rna_test_ids = "",
-                pcnt = "") {
-  stopifnot(is.character(class), length(class) == 1, nzchar(class))
-  stopifnot(all(sapply(counts, is.numeric)))
-
-  metadata_split <-
-    metadata_train_test(metadata = metadata,
-                        train_ids = train_ids,
-                        test_ids = test_ids)
-
-  metadata_train <- metadata_split$metadata_train
-  metadata_test <- metadata_split$metadata_test
-
-  print("SVM")
-
-  colname <- paste0('correct_', class)
-  overall <- paste0("SVM_", class)
-
-  if ((pcnt == 0 | pcnt == 1) & class == "rnaseq") {
-    x <-
-      tibble("{colname}" := NA,
-             youden_j = NA)
-
-    return(x)
-
-  } else{
-
-    train_id <- rna_train_ids
-    test_id <- rna_test_ids
-    metadata_train <-
-      dplyr::mutate(metadata_train, rnaseq = ifelse(sampleID %in% c(train_id, test_id), "YES", "NO"))
-    metadata_test <-
-      dplyr::mutate(metadata_test, rnaseq = ifelse(sampleID %in% c(train_id, test_id), "YES", "NO"))
-
-
-    counts <- tibble::rownames_to_column(counts, "sampleID")
-
-    train <-
-      dplyr::mutate(
-        tidyr::drop_na(
-          tibble::column_to_rownames(
-            dplyr::left_join(dplyr::select(
-              metadata_train, c(dplyr::all_of(class), sampleID)
-            ), counts, by = "sampleID"),
-            "sampleID"
+          dplyr::left_join(
+            tibble::rownames_to_column(as.data.frame(QN_rna_matrix), "gene_name"),
+            tibble::rownames_to_column(as.data.frame(microarray_matrix), "gene_name"),
+            by = "gene_name"
           ),
-          dplyr::all_of(class)
-        ),
-        dplyr::across(dplyr::all_of(class), as.factor)
-      )
-
-
-    test <-
-      dplyr::mutate(
-        tidyr::drop_na(
-          tibble::column_to_rownames(
-            dplyr::left_join(dplyr::select(
-              metadata_test, c(dplyr::all_of(class), sampleID)
-            ), counts, by = "sampleID"),
-            "sampleID"
-          ),
-          dplyr::all_of(class)
-        ),
-        dplyr::across(dplyr::all_of(class), as.factor)
-      )
-
-
-    folds <- rsample::vfold_cv(train, v = 3, strata = dplyr::all_of(class))
-
-
-    fml <- reformulate(".", response = class)
-
-    recipe <-
-      recipes::recipe(fml, data = train)
-
-    svm_mod <-
-      parsnip::set_engine(
-        parsnip::svm_rbf(
-          mode = "classification",
-          cost = tune::tune(),
-          rbf_sigma = tune::tune()
-        ),
-        "kernlab"
-      )
-
-    svm_wflow <-
-      workflows::add_recipe(workflows::add_model(workflows::workflow(), svm_mod),
-                            recipe)
-
-    svm_set <- parsnip::extract_parameter_set_dials(svm_wflow)
-
-
-    grid <- dials::grid_regular(dials::cost(range = c(-1, 10)),
-                                dials::rbf_sigma(range = c(-1, 1)),
-                                levels = 10)
-
-    res_svm <- tune::tune_grid(
-      svm_wflow,
-      resamples = folds,
-      grid = grid,
-      metrics = yardstick::metric_set(yardstick::roc_auc),
-      control = tune::control_grid(save_pred = TRUE)
-    )
-
-    best_params <- tune::select_best(res_svm, metric = "roc_auc")
-
-    final_wf <- tune::finalize_workflow(svm_wflow, best_params)
-    final_fit <- parsnip::fit(final_wf, data = train)
-
-    test_augmented <- parsnip::augment(final_fit, test)
-
-    x <- dplyr::mutate(
-      test_augmented,
-      corr = .pred_class == .data[[class]],
-      .pred_class = as.numeric(.pred_class)
-    )
-
-
-    sensit <-
-      yardstick::sens(
-        test_augmented,
-        truth = dplyr::all_of(class),
-        estimate = .pred_class
-      )
-
-    specif <-
-      yardstick::spec(
-        test_augmented,
-        truth = dplyr::all_of(class),
-        estimate = .pred_class
-      )
-
-    youden_j <- (sensit$.estimate + specif$.estimate) - 1
-
-    print("SVM done")
-
-    dplyr::rename(
-      dplyr::mutate(
-        dplyr::summarise(x, correct = mean(corr)),
-        youden_j = youden_j
-      ),
-      "{colname}" := correct
-    )
-  }
-}
-
-#' @export
-random_forest <-
-  function(metadata,
-           counts,
-           train_ids = NULL,
-           test_ids = NULL,
-           col_event = "") {
-    stopifnot(is.character(col_event))
-    stopifnot(all(sapply(counts, is.numeric)))
-
-    if (col_event == "") {
-      stop("Name of event column must be provided at col_event")
+          "gene_name"
+        )
+    } else if (test & is.null(microarray_test)) {
+      qn_normalized <- as.data.frame(QN_rna_matrix)
+    }  else if (test &
+                any(!!microarray_test) && nrow(microarray_test) > 0) {
+      qn_normalized <- conc_sets(as.data.frame(QN_rna_matrix), microarray_test)
     }
 
-    print("rand_forrest")
-
-    metadata[[col_event]] <- factor(metadata[[col_event]])
-
-    metadata_split <-
-      metadata_train_test(metadata = metadata,
-                          train_ids = train_ids,
-                          test_ids = test_ids)
-
-    metadata_train <- metadata_split$metadata_train
-    metadata_test <- metadata_split$metadata_test
-
-    print("rand_forrest")
-
-    metadata_train <- dplyr::select(metadata_train, c(sampleID, dplyr::all_of(col_event)))
-    metadata_test <- dplyr::select(metadata_test, c(sampleID, dplyr::all_of(col_event)))
-
-    n_latent <- ncol(counts)
-
-    counts <- tibble::rownames_to_column(counts, "sampleID")
-
-
-    train_surv <- tidyr::drop_na(tibble::column_to_rownames(
-      left_join(metadata_train, counts, by = "sampleID"),
-      "sampleID"
-    ),
-    c(dplyr::all_of(col_event)))
-    print(paste0(
-      "N. ",
-      sum(!metadata_train$sampleID %in% rownames(train_surv)),
-      " train patients dropped due to missing event information"
-    ))
-
-    test_surv <- tidyr::drop_na(tibble::column_to_rownames(left_join(metadata_test, counts, by = "sampleID"), "sampleID"),
-                                c(dplyr::all_of(col_event)))
-    print(paste0(
-      "N. ",
-      sum(!metadata_test$sampleID %in% rownames(test_surv)),
-      " test patients dropped due to missing event information"
-    ))
-
-
-    stopifnot(!any(rownames(train_surv) %in% rownames(test_surv)))
-    stopifnot(!any(rownames(test_surv) %in% rownames(train_surv)))
-
-    form_pre <- paste0(dplyr::all_of(col_event), "~ .")
-
-    form <- stats::as.formula(form_pre)
-
-    rf_rec <-
-      recipes::recipe(form , data = train_surv)
-
-    rf_mod <-
-      parsnip::set_mode(parsnip::set_engine(parsnip::rand_forest(trees = 1000), "ranger"),
-                        "classification")
-
-
-    rf_wf <-
-      workflows::add_recipe(workflows::add_model(workflows::workflow(), rf_mod), rf_rec)
-
-
-    final_fit <- parsnip::fit(rf_wf, data = train_surv)
-
-    test_pred <-
-      dplyr::bind_cols(
-        dplyr::bind_cols(
-          stats::predict(final_fit, test_surv),
-          stats::predict(final_fit, test_surv, type = "prob")
-        ),
-        dplyr::select(test_surv, SURVIVAL)
-      )
-
-    res <-
-      dplyr::rename(
-        dplyr::select(
-          dplyr::bind_rows(
-            yardstick::roc_auc(
-              dplyr::mutate(test_pred, .pred_class = as.numeric(.pred_class)),
-              truth = dplyr::all_of(col_event),
-              .pred_class
-            ),
-            yardstick::accuracy(test_pred, truth = dplyr::all_of(col_event), .pred_class)
-          ),
-          .metric,
-          .estimate
-        ),
-        "test" = ".metric",
-        "value" =  ".estimate"
-      )
-
-    print("rand_forrestdone")
-
-    return(res)
-
+    message("double_qn ended")
+    return(qn_normalized)
   }
+
 
 #' @export
-downstream_all <-
-  function(metadata,
-           counts,
-           train_ids = "",
-           test_ids = "",
-           rna_train_ids = "",
-           rna_test_ids = "",
-           pcnt = "",
-           class = "",
-           col_event = "",
-           col_time = "") {
-    cox <-
-      cox_regression_lasso(
-        metadata = metadata,
-        counts = counts,
-        train_ids = train_ids,
-        test_ids = test_ids,
-        col_event = col_event,
-        col_time = col_time
-      )
+tdm_double <-
+  function(rna,
+           microarray,
+           test = FALSE,
+           microarray_test = NULL) {
+    stopifnot((is.data.frame(rna) |
+                 tibble::is_tibble(rna)) &
+                (is.data.frame(microarray) |
+                   tibble::is_tibble(microarray)))
 
-    cox_long <-
-      dplyr::mutate(tidyr::pivot_longer(
-        cox,
-        cols = c(c_index, ph, prop_pen),
-        names_to = "test",
-        values_to = "value"
-      ),
-      overall = "Cox")
+    stopifnot((all(sapply(rna, is.numeric))) |
+                (all(sapply(
+                  microarray, is.numeric
+                ))))
 
-    pca <-
-      pc_res(
-        metadata = metadata,
-        counts = counts,
-        train_ids = train_ids,
-        test_ids = test_ids
-      )
+    stopifnot(!any(is.na(rna)))
+    stopifnot(!any(is.na(microarray)))
 
-    pca_long <-
-      dplyr::mutate(
-        tidyr::pivot_longer(
-          pca,
-          cols = everything(),
-          names_to = "test",
-          values_to = "value"
-        ),
-        overall = "PCA"
-      )
+    if (any(colnames(rna) %in% colnames(microarray))) {
+      stop("Some patients are shared between RNA and microarray sets")
+    } else {
+      print("Different RNA and Microarray patients")
+    }
 
-    svm <-
-      svm(
-        metadata = metadata,
-        counts = counts,
-        class = class,
-        train_ids = train_ids,
-        test_ids = test_ids,
-        rna_train_ids = rna_train_ids,
-        rna_test_ids = rna_test_ids,
-        pcnt = pcnt
-      )
+    rna <- tibble::rownames_to_column(rna, "gene")
+    microarray <- tibble::rownames_to_column(microarray, "gene")
 
+    if (all(rna$gene == microarray$gene)) {
+      print("Genes in same order")
+    } else {
+      rna <- rna[match(microarray$gene, rna$gene), ]
+    }
 
+    rna <- data.table::as.data.table(rna)
+    microarray <- data.table::as.data.table(microarray)
 
-    svm_long <-
-      dplyr::mutate(tidyr::pivot_longer(
-        svm,
-        cols = everything(),
-        names_to = "test",
-        values_to = "value"
-      ),
-      overall = "SVM")
+    stopifnot(data.table::is.data.table(rna),
+              data.table::is.data.table(microarray))
 
+    tdm_obj <- TDM::tdm_transform(
+      target_data = rna,
+      ref_data = microarray,
+      negative = FALSE,
+      filter_p = FALSE,
+      inv_reference = TRUE,
+      log_target = TRUE
+    )
 
-    sv_plat <-
-      svm(
-        metadata = metadata,
-        counts = counts,
-        class = "rnaseq",
-        train_ids = train_ids,
-        test_ids = test_ids,
-        rna_train_ids = rna_train_ids,
-        rna_test_ids = rna_test_ids,
-        pcnt = pcnt
-      )
+    tdm_obj <- as.data.frame(tdm_obj)
 
-    sv_plat_long <-
-      dplyr::mutate(tidyr::pivot_longer(
-        sv_plat,
-        cols = everything(),
-        names_to = "test",
-        values_to = "value"
-      ),
-      overall = "SVM_plat")
+    if (!test) {
+      tdm_comp <-
+        tibble::column_to_rownames(as.data.frame(dplyr::left_join(
+          as.data.frame(microarray), tdm_obj, by = "gene"
+        )), "gene")
+    } else if (test & is.null(microarray_test)) {
+      tdm_comp <-  tibble::column_to_rownames(as.data.frame(tdm_obj), "gene")
 
-    rf <-
-      random_forest(
-        metadata = metadata,
-        counts = counts,
-        train_ids = train_ids,
-        test_ids = test_ids,
-        col_event = col_event
-      )
+    } else if (test &
+               any(!!microarray_test) && nrow(microarray_test) > 0) {
+      tdm_comp <- conc_sets(tibble::column_to_rownames(as.data.frame(tdm_obj), "gene"),
+                            as.data.frame(microarray_test))
+    }
 
-    rf_long <-
-      dplyr::mutate(
-        rf,
-        overall = "RF")
-
-    print("All analysis compelted")
-
-    bound <-
-      rbind(
-        cox_long,
-        pca_long,
-        svm_long,
-        sv_plat_long,
-        rf_long
-
-      )
-
-    return(bound)
-
+    print("tdm_double ended")
+    return(tdm_comp)
   }
 
 
+#' @export
+npn_double <-
+  function(rna,
+           microarray,
+           test = FALSE,
+           microarray_test = NULL) {
+    stopifnot((is.data.frame(rna) |
+                 tibble::is_tibble(rna)) &
+                (is.data.frame(microarray) |
+                   tibble::is_tibble(microarray)))
+
+    stopifnot((all(sapply(rna, is.numeric))) |
+                (all(sapply(
+                  microarray, is.numeric
+                ))))
+
+    stopifnot(!any(is.na(rna)))
+    stopifnot(!any(is.na(microarray)))
+
+    if (any(colnames(rna) %in% colnames(microarray))) {
+      stop("Some patients are shared between RNA and microarray sets")
+    } else {
+      print("Different RNA and Microarray patients")
+    }
+
+    npn_rna <- as.data.frame(npn_single(rna))
+
+    if (!test) {
+      npn_microarray <- as.data.frame(npn_single(microarray))
+      npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
+    } else if (test & is.null(microarray_test)) {
+      npn <- npn_rna
+    } else if (test &
+               any(!!microarray_test) && nrow(microarray_test) > 0) {
+      npn_microarray <- as.data.frame(npn_single(microarray_test))
+      npn <- conc_sets(rna = npn_rna, microarray = npn_microarray)
+    }
+
+    print("npn_double ended")
+    return(npn)
+  }
+
+
+#' @export
+z_score_double <-
+  function(rna,
+           microarray,
+           test = FALSE,
+           microarray_test = NULL) {
+    stopifnot((is.data.frame(rna) |
+                 tibble::is_tibble(rna)) &
+                (is.data.frame(microarray) |
+                   tibble::is_tibble(microarray)))
+
+    stopifnot((all(sapply(rna, is.numeric))) |
+                (all(sapply(
+                  microarray, is.numeric
+                ))))
+
+    stopifnot(!any(is.na(rna)))
+    stopifnot(!any(is.na(microarray)))
+
+    if (any(colnames(rna) %in% colnames(microarray))) {
+      stop("Some patients are shared between RNA and microarray sets")
+    } else {
+      print("Different RNA and Microarray patients")
+    }
+
+    z_rna <- as.data.frame(z_score(rna))
+
+    if (!test) {
+      z_microarray <- as.data.frame(z_score(microarray))
+      conc <- conc_sets(z_rna, z_microarray)
+    } else if (test & is.null(microarray_test)) {
+      conc <- z_rna
+    } else if (test &
+               any(!!microarray_test) && nrow(microarray_test) > 0) {
+      z_microarray <- as.data.frame(z_score(microarray_test))
+      conc <- conc_sets(z_rna, z_microarray)
+    }
+
+    print("z_score_double ended")
+    return(conc)
+  }

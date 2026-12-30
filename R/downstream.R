@@ -73,11 +73,11 @@ cox_regression_lasso <-
 
     train_surv <-
       tidyr::drop_na(
-      tibble::column_to_rownames(
-        left_join(metadata_train, counts, by = "sampleID"),
-        "sampleID"
-      ),
-      c(dplyr::all_of(col_event), dplyr::all_of(col_time))
+        tibble::column_to_rownames(
+          left_join(metadata_train, counts, by = "sampleID"),
+          "sampleID"
+        ),
+        c(dplyr::all_of(col_event), dplyr::all_of(col_time))
       )
 
     train_surv <- train_surv[train_surv[[col_time]] > 0, ]
@@ -93,9 +93,9 @@ cox_regression_lasso <-
 
     test_surv <-
       tidyr::drop_na(
-      tibble::column_to_rownames(left_join(metadata_test, counts, by = "sampleID"), "sampleID"),
-      c(dplyr::all_of(col_event), dplyr::all_of(col_time))
-    )
+        tibble::column_to_rownames(left_join(metadata_test, counts, by = "sampleID"), "sampleID"),
+        c(dplyr::all_of(col_event), dplyr::all_of(col_time))
+      )
 
     test_surv <- test_surv[test_surv[[col_time]] > 0, ]
 
@@ -132,8 +132,6 @@ cox_regression_lasso <-
 
     lr_wf <-
       workflows::add_recipe(workflows::add_model(workflows::workflow() , lr_mod), lr_rec)
-
-    set.seed(123)
 
     folds <- rsample::vfold_cv(train_surv, v = 10, strata = all_of(col_event))
 
@@ -206,8 +204,8 @@ pc_obj <-
 
     metadata_split <-
       metadata_train_test(metadata = metadata,
-                        train_ids = train_ids,
-                        test_ids = test_ids)
+                          train_ids = train_ids,
+                          test_ids = test_ids)
 
     metadata_train <- metadata_split$metadata_train
     metadata_test <- metadata_split$metadata_test
@@ -270,7 +268,7 @@ pc_res <-
     pc50_tr <- which(cum_percent >= 50)[1]
     pc50_test <- which(cum_percent_test >= 50)[1]
 
-  if (is.na(pc50_tr))
+    if (is.na(pc50_tr))
       pc50_tr <- NA_integer_
     if (is.na(pc50_test))
       pc50_test <- NA_integer_
@@ -320,7 +318,7 @@ svm <- function(metadata,
   if ((pcnt == 0 | pcnt == 1) & class == "rnaseq") {
     x <-
       tibble("{colname}" := NA,
-                 youden_j = NA)
+             youden_j = NA)
 
     return(x)
 
@@ -368,6 +366,7 @@ svm <- function(metadata,
 
     folds <- rsample::vfold_cv(train, v = 3, strata = dplyr::all_of(class))
 
+
     fml <- reformulate(".", response = class)
 
     recipe <-
@@ -389,18 +388,21 @@ svm <- function(metadata,
 
     svm_set <- parsnip::extract_parameter_set_dials(svm_wflow)
 
-    search_res <-
-      tune::tune_bayes(
-        svm_wflow,
-        resamples = folds,
-        param_info = svm_set,
-        initial = 5,
-        iter = 10,
-        metrics = yardstick::metric_set(yardstick::roc_auc),
-        control = tune::control_bayes(no_improve = 5, verbose = TRUE)
-      )
 
-    best_params <- tune::select_best(search_res, metric = "roc_auc")
+    grid <- dials::grid_regular(dials::cost(range = c(-1, 10)),
+                                dials::rbf_sigma(range = c(-1, 1)),
+                                levels = 10)
+
+    res_svm <- tune::tune_grid(
+      svm_wflow,
+      resamples = folds,
+      grid = grid,
+      metrics = yardstick::metric_set(yardstick::roc_auc),
+      control = tune::control_grid(save_pred = TRUE)
+    )
+
+    best_params <- tune::select_best(res_svm, metric = "roc_auc")
+
     final_wf <- tune::finalize_workflow(svm_wflow, best_params)
     final_fit <- parsnip::fit(final_wf, data = train)
 
@@ -658,7 +660,7 @@ downstream_all <-
     rf_long <-
       dplyr::mutate(
         rf,
-      overall = "RF")
+        overall = "RF")
 
     print("All analysis compelted")
 
