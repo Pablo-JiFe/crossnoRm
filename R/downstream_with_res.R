@@ -48,9 +48,7 @@ ranked_downstream <-
     pcnt_grid <- seq_along(train_grid)
 
     grid <- expand.grid(
-      AE = "BVAE",
-      act = c("GELU", "RELU"),
-      norm = c("qn", "npn"),
+      ...,
       pcnt = pcnt_grid
     )
 
