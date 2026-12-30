@@ -195,7 +195,7 @@ cox_regression_lasso <-
     }
   }
 
-
+#' @export
 pc_obj <-
   function(metadata,
            counts,
@@ -237,7 +237,7 @@ pc_obj <-
     )
 
   }
-
+#' @export
 pc_res <-
   function(metadata,
            counts,
@@ -292,7 +292,7 @@ pc_res <-
 
   }
 
-
+#' @export
 svm <- function(metadata,
                 counts,
                 class = "",
@@ -441,10 +441,7 @@ svm <- function(metadata,
   }
 }
 
-
-
-
-
+#' @export
 random_forest <-
   function(metadata,
            counts,
@@ -554,7 +551,7 @@ random_forest <-
 
   }
 
-
+#' @export
 downstream_all <-
   function(metadata,
            counts,

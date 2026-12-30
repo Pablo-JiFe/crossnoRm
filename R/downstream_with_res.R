@@ -21,7 +21,6 @@ extract_file_name <- function(tokens, grid_chr, names) {
   ))
 }
 
-
 #' @export
 ranked_downstream <-
   function(metadata,
@@ -100,46 +99,6 @@ ranked_downstream <-
 
       })
 
-
-    group_cols <- setdiff(c(names(i), "test"), "pcnt")
-
-    down_ph_filtered <- dplyr::filter(down, .data$test == "ph", !.data$pcnt %in% c(0, 1))
-    down_ph_grouped <- dplyr::group_by(down_ph_filtered, dplyr::pick(dplyr::all_of(group_cols)))
-    down_ph <- dplyr::summarise(
-      down_ph_grouped,
-      value = sum(.data$value > 0.05),
-      calc = "sum",
-      .groups = "drop"
-    )
-
-    metric_tests <- c(
-      "c_index",
-      "accuracy",
-      "correct_PAM50_sim",
-      "cumVar_PC1PC2_test",
-      "n_sig_pc_tr",
-      "roc_auc"
-    )
-
-    down_metrics_filtered <- dplyr::filter(down, !.data$pcnt %in% c(0, 1), .data$test %in% metric_tests)
-    down_metrics_grouped <- dplyr::group_by(down_metrics_filtered, dplyr::pick(dplyr::all_of(group_cols)))
-    down_metrics <- dplyr::summarise(
-      down_metrics_grouped,
-      value = stats::median(.data$value),
-      calc = "median",
-      .groups = "drop"
-    )
-
-    metrics <- dplyr::bind_rows(down_metrics, down_ph)
-
-    down_metrics_rank <-
-      dplyr::mutate(dplyr::group_by(metrics, test),
-                    rank_v = rank(value),
-                    .groups = "drop")
-
-
-    list(res_full = down,
-         res_mix = metrics,
-         ranked = down_metrics_rank)
+    return(down)
 
   }
