@@ -327,9 +327,9 @@ svm <- function(metadata,
     train_id <- rna_train_ids
     test_id <- rna_test_ids
     metadata_train <-
-      dplyr::mutate(metadata_train, rnaseq = ifelse(sampleID %in% c(train_id, test_id), "YES", "NO"))
+      dplyr::mutate(metadata_train, rnaseq = factor(ifelse(sampleID %in% c(train_id, test_id), "YES", "NO")))
     metadata_test <-
-      dplyr::mutate(metadata_test, rnaseq = ifelse(sampleID %in% c(train_id, test_id), "YES", "NO"))
+      dplyr::mutate(metadata_test, rnaseq = factor(ifelse(sampleID %in% c(train_id, test_id), "YES", "NO")))
 
 
     counts <- tibble::rownames_to_column(counts, "sampleID")

@@ -98,6 +98,11 @@ ranked_downstream <-
       })
 
 
+    down <-
+      dplyr::mutate(down$comp_res, name = do.call(paste, c(dplyr::pick(
+        setdiff(colnames(grid), "pcnt")
+      ))))
+
     down_lim <- dplyr::filter(down, pcnt %in% c(0, 1))
 
     down_rest <- dplyr::filter(down, !pcnt %in% c(0, 1))
@@ -127,21 +132,22 @@ ranked_downstream <-
         -c(rank_val, rank_ph, sum_val)
       )
 
+    youden <- dplyr::filter(dplyr::ungroup(down_rest_for_pen), test %in% "youden_j")
+
     pen <-
-      dplyr::select(dplyr::rename(
-        dplyr::filter(dplyr::ungroup(
-          dplyr::summarize(
-            dplyr::mutate(
-              dplyr::group_by(down_rest_for_pen, test, dplyr::pick(setdiff(
-                colnames(grid), "pcnt"
-              ))),
-              pen = (1 - value)^2
-            ),
-            penal =  median(pen, na.rm = TRUE)
-          )
-        ), test %in% "youden_j"),
-        sum_rank = penal
-      ), -test)
+      dplyr::select(dplyr::rename(dplyr::ungroup(
+        dplyr::summarize(
+          dplyr::mutate(dplyr::group_by(youden, test, dplyr::pick(
+            setdiff(colnames(grid), "pcnt")
+          )), pen = (1 - value)^2),
+          penal =  median(pen),
+          min_p = min(pen),
+          max_p = max(pen)
+
+        )
+      ), sum_rank = penal), -test)
+
+    pcnt_bad_plat_disc <- youden[youden$value < 0.5, colnames(youden) %in% c("pcnt", "name")]
 
 
     non_pen_rank <-
@@ -159,7 +165,7 @@ ranked_downstream <-
       pen_sc = prod(sum_rank))
 
 
-    final_list <- list(comp_res = down, non_pen_score = non_pen_rank, penalty = pen, penalized_score = penalized_score)
+    final_list <- list(comp_res = down, non_pen_score = non_pen_rank, penalty = pen, pcnt_bad_plat_disc = pcnt_bad_plat_disc, penalized_score = penalized_score)
 
     return(final_list)
 
